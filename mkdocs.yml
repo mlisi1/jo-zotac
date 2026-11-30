@@ -1,0 +1,178 @@
+site_name: Jo
+site_description: "The handbook of Jo, a tracked field robot (AgileX Bunker Pro): hardware, software stack, calibration and operation. For humans and agents."
+site_url: https://mlisi1.github.io/jo-zotac/
+repo_url: https://github.com/mlisi1/jo-zotac
+repo_name: mlisi1/jo-zotac
+edit_uri: edit/dev/docs/
+copyright: Copyright &copy; 2026 mlisi1
+
+theme:
+  name: material
+  language: en
+  logo: assets/images/jo_logo.png
+  favicon: assets/images/favicon.png
+  icon:
+    repo: fontawesome/brands/github
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    # Dark first: "sensor" cyan on deep navy, amber accent
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.tooltips
+    - content.action.edit
+
+extra_css:
+  - assets/css/extra.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/mlisi1/jo-zotac
+      name: jo-zotac on GitHub
+
+plugins:
+  - search
+  - llmstxt:
+      markdown_description: >
+        Jo is a tracked field robot (AgileX Bunker Pro, Zotac PC with an NVIDIA GPU, Velodyne VLP-16, Xsens
+        MTi-680G with RTK, two RealSense D456). This handbook covers its hardware, the jo-zotac Docker stack
+        (ROS 2 Jazzy: drivers, GLIM, EKF, Nav2), calibration and field operation. Read "For agents" first if
+        you are an agent changing the robot's software.
+      full_output: llms-full.txt
+      sections:
+        Start here:
+          - index.md
+          - agents.md
+        Getting started:
+          - getting-started/*.md
+        The robot:
+          - robot/*.md
+        Software stack:
+          - stack/*.md
+        Calibration:
+          - calibration/*.md
+        Operations:
+          - operations/*.md
+        Design decisions:
+          - decisions.md
+        Reference:
+          - reference/*.md
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.betterem
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.snippets:
+      auto_append:
+        - docs/includes/abbreviations.md
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+exclude_docs: |
+  /includes/
+  /gen/
+  /requirements.txt
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - getting-started/index.md
+      - Install the robot PC: getting-started/install.md
+      - First bringup: getting-started/first-run.md
+      - A field session: getting-started/field-session.md
+  - The robot:
+      - robot/index.md
+      - Frames and dimensions: robot/frames.md
+      - Bunker Pro base: robot/base.md
+      - LiDAR (VLP-16): robot/lidar.md
+      - IMU and GNSS (Xsens): robot/imu-gnss.md
+      - Cameras (D456): robot/cameras.md
+      - Computer and network: robot/computer.md
+  - Software stack:
+      - stack/index.md
+      - Docker image: stack/docker.md
+      - Bringup: stack/bringup.md
+      - Localization: stack/localization.md
+      - Navigation and missions: stack/navigation.md
+      - Recording and maps: stack/recording.md
+      - DendROS and Testudo: stack/tools.md
+  - Calibration:
+      - calibration/index.md
+      - Conventions: calibration/conventions.md
+      - IMU noise and magnetometer: calibration/imu.md
+      - LiDAR and LiDAR-IMU: calibration/lidar.md
+      - Cameras: calibration/cameras.md
+      - GNSS lever arm and track odometry: calibration/other.md
+      - Where values live: calibration/values.md
+  - Operations:
+      - operations/index.md
+      - Troubleshooting: operations/troubleshooting.md
+      - Known limits: operations/limits.md
+  - Design decisions: decisions.md
+  - For agents: agents.md
+  - Reference:
+      - reference/index.md
+      - Topics and frames: reference/topics-frames.md
+      - Launch arguments: reference/launch-arguments.md
+      - Commands and aliases: reference/commands.md
+      - Configuration files: reference/configuration.md
+      - Bunker CAN protocol: reference/bunker-can.md
+      - Glossary: reference/glossary.md

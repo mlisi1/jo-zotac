@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Extrinsics bookkeeping between the URDF, GLIM and the calibration tools (CALIBRATION.md sections 2, 7.7, 9.3).
+Extrinsics bookkeeping between the URDF, GLIM and the calibration tools (docs/calibration/lidar.md and cameras.md).
 
   check
       Compare the LiDAR<->IMU transform implied by the URDF with GLIM's T_lidar_imu.

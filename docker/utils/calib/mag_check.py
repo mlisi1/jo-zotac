@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Check the Xsens magnetometer calibration from a turn-in-place recording (CALIBRATION.md section 4).
+Check the Xsens magnetometer calibration from a turn-in-place recording (docs/calibration/imu.md, Magnetometer).
 
     python3 /home/ros/utils/calib/mag_check.py <bag> [--topic /imu/mag]
 

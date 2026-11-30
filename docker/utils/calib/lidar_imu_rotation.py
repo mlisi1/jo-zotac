@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-LiDAR <-> IMU rotation and time offset from gyro alignment (CALIBRATION.md section 7.4).
+LiDAR <-> IMU rotation and time offset from gyro alignment (docs/calibration/lidar.md, LiDAR-IMU).
 
     python3 /home/ros/utils/calib/lidar_imu_rotation.py <bag> [--max-scans 1500]
 

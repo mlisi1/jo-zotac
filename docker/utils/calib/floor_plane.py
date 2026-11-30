@@ -15,7 +15,7 @@ refinement) and prints:
     floor) and the roll/pitch for the base2lidar joint rpy, next to the URDF's
 
 Yaw cannot be observed from the floor; get it from the straight-driving test
-described in CALIBRATION.md.
+described in docs/calibration/lidar.md.
 """
 import argparse
 import math

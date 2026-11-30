@@ -6,6 +6,8 @@ bags/*
 *.zip
 *.sha256    
 *.md
+# the handbook (docs/) is published; other *.md notes stay local
+!docs/**/*.md
 calibration/external/*
 calibration/runs/*
 !calibration/external/.gitkeep

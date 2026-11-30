@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Allan deviation of the Xsens IMU from a long static recording (CALIBRATION.md section 3).
+Allan deviation of the Xsens IMU from a long static recording (docs/calibration/imu.md).
 
     python3 /home/ros/utils/calib/allan_variance.py <bag> [--skip-start 900] [--inflate 5]
 

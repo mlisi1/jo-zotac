@@ -27,7 +27,7 @@ record_sensors() {
     _record record_sensors "$@"
 }
 
-# Calibration recordings (profiles recording/calib_*.yaml, see CALIBRATION.md).
+# Calibration recordings (profiles recording/calib_*.yaml, see docs/calibration/).
 # Bags are named <timestamp>_calib_<profile>_<name>.
 record_calib() {
     local profiles

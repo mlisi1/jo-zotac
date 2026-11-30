@@ -1,0 +1,57 @@
+# Design decisions
+
+Why things are the way they are, one line each. Grouped by area.
+
+## Hardware and host
+
+| Decision | Why |
+|---|---|
+| Xsens axes rotated **in the device** (RotSensor), not in the URDF | the unit is physically mounted 90° off; fixing it at the source makes `/imu/data` right for every consumer, GLIM included |
+| IMU at 400 Hz (device setting, `enable_deviceConfig: false`) | wanted by the maintainer; the yaml's 100 Hz is never written |
+| Xsens USB `latency_timer=1` | the default 16 ms delivers 400 Hz samples in bursts |
+| CPU idle states > 100 µs disabled | C3's ~1 ms exit latency made the cameras drop frames |
+| USB3 LPM and autosuspend off, usbfs 1000 MB | incomplete camera frames otherwise |
+| LiDAR controlled by a **host watchdog**, not by the launch files | the launch can't catch crashes, kills, boot or the old stack; the watchdog looks at what actually runs |
+| LiDAR idles at **300 rpm with lasers off** | 0 rpm makes the motor whine (PWM hold); there's no motor-off setting |
+
+## Base
+
+| Decision | Why |
+|---|---|
+| Forks of `ugv_sdk` and `bunker_ros2` | upstream reported one motor driver of two, published a stray TF, had zero odometry covariance and no clean shutdown |
+| `publish_tf: false` on the Bunker driver | the EKF owns `odom → base_link`; one publisher per transform |
+| Bunker base started separately (`bunker_only`) | it can be stopped on its own, and it avoids racing the CAN setup |
+| Safe mode confirms the RC by a **change** (an SWB flick) | the base doesn't report the RC link: an off transmitter looks like an idle one |
+| No dedicated arming switch for safe mode | the maintainer preferred not to assign a lever; the limit is documented instead |
+
+## Localization
+
+| Decision | Why |
+|---|---|
+| EKFs take only the IMU **yaw rate**, yaw from GLIM | the Xsens heading is magnetically disturbed (up to 60° off) and has zero covariance: the pose jumped 0.3–2.5 m |
+| Heading alignment by a straight drive before GPS missions | GLIM's `odom` heading is arbitrary and the Xsens heading is unusable; the GPS course gives the true heading |
+| navsat `wait_for_datum: true` | the datum comes from the heading alignment |
+| GLIM's `map → odom` only in local mode | in GPS mode the map EKF owns it |
+| Republishing GLIM yaw into the map EKF: **rejected** | "not a real solution" for the map→odom drift |
+| `gtsam_points` from source | GLIM master needs `has_index`, newer than the PPA's release |
+
+## Navigation
+
+| Decision | Why |
+|---|---|
+| GPS controller `v_angular_max` 2.0 rad/s | at 5 it asked for 7.8 rad/s, the smoother clipped to 2 and the base turned ~1.4: overshoot at the goals |
+| `v_angular_min_in_place` stays 1.0 | the cap must not go below what the base needs to turn |
+| Local smoother cap 0.7 m/s | the maintainer's choice for the local demos |
+
+## Data and tools
+
+| Decision | Why |
+|---|---|
+| RViz and visual odometry subscribe best-effort | reliable subscribers blocked the camera publishers (frame drops) |
+| Compressed depth as **RVL** | PNG compression of the unaligned depth ran in the camera's frame thread (frame drops) |
+| Explicit topic lists in the recording profiles | a profile records exactly what it says; new topics are added on purpose |
+| Heavy topics best-effort for the recorder | a slow disk drops bag messages instead of throttling GLIM/Nav2 |
+| DDS multicast for discovery only | multicast data saturated the LAN and delayed the LiDAR by ~1 s |
+| Testudo always with the robot config | bare, normal conditions show as warnings |
+| One Docker image, three packages mounted | configs and launch files change without a rebuild |
+| Dockerfile layers stable → volatile, each `ARG` right before its layer | bumping a fork rebuilds only the cheap tail |

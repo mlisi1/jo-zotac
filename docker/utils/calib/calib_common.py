@@ -4,7 +4,7 @@ Shared helpers for the Jo calibration scripts (run inside the jo-zotac container
 - bag reading (storage format auto-detected: mcap or sqlite3)
 - SE3 helpers in GLIM's TUM order [x, y, z, qx, qy, qz, qw]
 - current values from the URDF (via xacro) and from GLIM's config_sensors.json
-- a standard output folder per calibration run (see CALIBRATION.md, section 13)
+- a standard output folder per calibration run (see docs/calibration/values.md)
 """
 import datetime
 import hashlib

@@ -1,4 +1,4 @@
-# Camera-LiDAR (CALIBRATION.md 9): raw colour + camera_info of both cameras, LiDAR, static TF.
+# Camera-LiDAR (docs/calibration/cameras.md): raw colour + camera_info of both cameras, LiDAR, static TF.
 # Usage: record_calib camera <name>   (see docker/utils/recordings.bash)
 # Indexed MCAP (no fastwrite): calibration bags are small and get re-read many times.
 /**:

@@ -1,4 +1,4 @@
-# LiDAR-IMU rotation/time offset and straight-drive yaw (CALIBRATION.md 6.2, 7). Run GLIM too if you want /glim_ros/odom for straight_drive_yaw.py.
+# LiDAR-IMU rotation/time offset and straight-drive yaw (docs/calibration/lidar.md). Run GLIM too if you want /glim_ros/odom for straight_drive_yaw.py.
 # Usage: record_calib motion <name>   (see docker/utils/recordings.bash)
 # Indexed MCAP (no fastwrite): calibration bags are small and get re-read many times.
 /**:
