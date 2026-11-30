@@ -44,7 +44,10 @@ need `docker compose build`.
    ```
    Xsens FTDI latency 1 ms (otherwise IMU samples arrive in bursts), USB autosuspend and USB3 LPM off
    for the cameras, larger usbfs buffer, no deep CPU idle states. Without them the cameras drop
-   frames ("Incomplete video frame detected").
+   frames ("Incomplete video frame detected"). It also installs the **LiDAR watchdog**
+   (`jo-lidar-watchdog.service`): the VLP-16 spins only while a `velodyne_driver_node` runs (any
+   container), and is stopped, lasers off, 15 s after the last one ends and at boot. Its log:
+   `journalctl -u jo-lidar-watchdog -f`. Its speed (600) must match the driver's `rpm`.
 4. Clone with the submodules:
    ```bash
    git clone --recursive https://github.com/mlisi1/jo-zotac.git

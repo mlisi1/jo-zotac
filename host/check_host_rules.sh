@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that the host settings of install_host_rules.sh are installed AND in effect right now
-# (udev rules, usbfs limit, CPU idle service), plus how the RealSense cameras and the Xsens are
+# (udev rules, usbfs limit, CPU idle service, LiDAR watchdog), plus how the RealSense cameras and the Xsens are
 # connected. Read-only, no sudo needed. Run on the host (not in the container):
 #   bash host/check_host_rules.sh
 # Exit code: the number of failed checks (0 = all good).
@@ -21,7 +21,9 @@ usb_dev_of() {
 echo "${B}Installed files${N}"
 for pair in "99-jo-usb.rules:/etc/udev/rules.d/99-jo-usb.rules" \
             "jo-usbfs.conf:/etc/tmpfiles.d/jo-usbfs.conf" \
-            "jo-cpu-idle.service:/etc/systemd/system/jo-cpu-idle.service"; do
+            "jo-cpu-idle.service:/etc/systemd/system/jo-cpu-idle.service" \
+            "jo-lidar-watchdog.py:/usr/local/bin/jo-lidar-watchdog.py" \
+            "jo-lidar-watchdog.service:/etc/systemd/system/jo-lidar-watchdog.service"; do
     src="$DIR/${pair%%:*}"; dst="${pair#*:}"
     if [ ! -e "$dst" ]; then fail "$dst missing (run: sudo bash host/install_host_rules.sh)"
     elif cmp -s "$src" "$dst"; then ok "$dst"
@@ -82,6 +84,17 @@ done
 if [ $total = 0 ]; then info "no idle state with exit latency > 100 us"
 elif [ $bad = 0 ]; then ok "all $total idle states with exit latency > 100 us disabled"
 else fail "$bad of $total idle states with exit latency > 100 us still enabled"; fi
+
+echo "${B}LiDAR watchdog (jo-lidar-watchdog.service)${N}"
+st=$(systemctl is-enabled jo-lidar-watchdog.service 2>/dev/null); ac=$(systemctl is-active jo-lidar-watchdog.service 2>/dev/null)
+[ "$st" = enabled ] && ok "service enabled" || fail "service ${st:-not installed} (expected enabled)"
+[ "$ac" = active ] && ok "service active" || fail "service ${ac:-inactive} (expected active)"
+drv=$(pgrep -x velodyne_driver >/dev/null 2>&1 || pgrep -f '/velodyne_driver_node( |$)' >/dev/null 2>&1 && echo yes || echo no)
+mot=$(curl -s --max-time 2 http://192.168.1.201/cgi/status.json 2>/dev/null | python3 -c 'import json,sys; m=json.load(sys.stdin)["motor"]; print(m["rpm"])' 2>/dev/null)
+if [ -z "$mot" ]; then info "LiDAR 192.168.1.201 not reachable (powered? cable?)"
+elif [ "$drv" = yes ] && [ "$mot" -gt 500 ]; then ok "driver running, LiDAR at $mot rpm"
+elif [ "$drv" = no ] && [ "$mot" -lt 30 ]; then ok "no driver, LiDAR stopped ($mot rpm)"
+else info "driver running: $drv, LiDAR at $mot rpm (spinning up/down? the watchdog acts within ~15 s)"; fi
 
 echo
 [ $FAILS = 0 ] && echo "${G}${B}All host settings are in effect.${N}" || echo "${R}${B}$FAILS check(s) failed.${N}"
