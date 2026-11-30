@@ -86,6 +86,8 @@ error: the driver sends one stop command and blocks `/cmd_vel` until that error 
 base and SWB is flicked again. `/bunker_status` `command_gate` says why it is blocked. With the RC on,
 SWB still decides who drives. `bunker_only bunker_safe_mode:=false` restores the base's own behaviour
 (it takes CAN commands with the RC off).
+**Limit:** turning the RC off while SWB is in CAN is **not** detected (the base reports nothing in
+that case): `/cmd_vel` stays enabled. Switch SWB to RC before putting the transmitter down.
 
 The base driver ([mlisi1/bunker_ros2](https://github.com/mlisi1/bunker_ros2) `dev`) publishes `/odom` (track
 odometry, `odom -> base_link`, no TF: the EKF owns it), `/bunker_status` (battery, errors, control
