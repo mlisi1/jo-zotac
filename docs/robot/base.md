@@ -9,6 +9,8 @@ remote control (RC). The PC drives it through a USB-CAN adapter (`can0`, 500 kbi
 [`mlisi1/ugv_sdk`](https://github.com/mlisi1/ugv_sdk) (branch `dev`, pinned in the Dockerfile). Upstream
 AgileX code had several problems on the Bunker Pro; the forks fix them (both motor drivers reported, no stray
 TF, odometry covariance, CAN timestamps, RC state, a clean shutdown).
+The SDK fork also closes the CAN port used for protocol detection (`57df0c0`): upstream left it reading
+into the destroyed detector, which crashed the driver (`free(): invalid pointer`, twice on 2026-11-30).
 
 Start it in its own terminal:
 

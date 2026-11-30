@@ -26,6 +26,7 @@ Start with `diagnostics` (Testudo with the robot config): it names most of these
 | `command_gate` "no status/RC frames" | base off, CAN down, adapter unplugged | `ip link show can0`; restart `bunker_only` |
 | robot doesn't move although enabled | SWB in RC (the RC has control) | SWB up (CAN) |
 | `heading_align` aborts "no motion" | base in RC mode or blocked by safe mode | as above |
+| `bunker_base_node` dies with `free(): invalid pointer` (exit -6), `/bunker_status` and `/odom` stop, the base keeps going under RC | ugv_sdk before `57df0c0`: the CAN protocol detector was written to after it was destroyed | rebuild the image (`UGV_SDK_REF` `57df0c0` or later); restart `bunker_only` meanwhile |
 
 ## Localization and navigation
 
