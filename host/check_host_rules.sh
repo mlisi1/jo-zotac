@@ -91,10 +91,11 @@ st=$(systemctl is-enabled jo-lidar-watchdog.service 2>/dev/null); ac=$(systemctl
 [ "$ac" = active ] && ok "service active" || fail "service ${ac:-inactive} (expected active)"
 drv=$(pgrep -x velodyne_driver >/dev/null 2>&1 || pgrep -f '/velodyne_driver_node( |$)' >/dev/null 2>&1 && echo yes || echo no)
 mot=$(curl -s --max-time 2 http://192.168.1.201/cgi/status.json 2>/dev/null | python3 -c 'import json,sys; m=json.load(sys.stdin)["motor"]; print(m["rpm"])' 2>/dev/null)
+las=$(curl -s --max-time 2 http://192.168.1.201/cgi/settings.json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["laser"])' 2>/dev/null)
 if [ -z "$mot" ]; then info "LiDAR 192.168.1.201 not reachable (powered? cable?)"
-elif [ "$drv" = yes ] && [ "$mot" -gt 500 ]; then ok "driver running, LiDAR at $mot rpm"
-elif [ "$drv" = no ] && [ "$mot" -lt 30 ]; then ok "no driver, LiDAR stopped ($mot rpm)"
-else info "driver running: $drv, LiDAR at $mot rpm (spinning up/down? the watchdog acts within ~15 s)"; fi
+elif [ "$drv" = yes ] && [ "$mot" -gt 540 ] && [ "$las" = On ]; then ok "driver running, LiDAR at $mot rpm, lasers $las"
+elif [ "$drv" = no ] && [ "$mot" -gt 270 ] && [ "$mot" -lt 330 ] && [ "$las" = Off ]; then ok "no driver, LiDAR idle ($mot rpm, lasers $las)"
+else info "driver running: $drv, LiDAR at $mot rpm, lasers $las (changing? the watchdog acts within ~15 s)"; fi
 
 echo
 [ $FAILS = 0 ] && echo "${G}${B}All host settings are in effect.${N}" || echo "${R}${B}$FAILS check(s) failed.${N}"

@@ -1,13 +1,14 @@
 [Unit]
-Description=VLP-16 spins only while a Velodyne driver runs (jo-zotac host/jo-lidar-watchdog.py)
-# The sensor spins at its stored speed from power-on and the ROS driver never sets it: this stops it when no
-# velodyne_driver_node process exists (any container: they run with pid: host) and spins it up when one starts.
+Description=VLP-16 at full speed with lasers on only while a Velodyne driver runs (jo-zotac host/jo-lidar-watchdog.py)
+# The sensor spins at its stored speed from power-on and the ROS driver never sets it: this idles it (300 rpm,
+# lasers off; 0 rpm whines) when no velodyne_driver_node process exists (any container: they run with pid: host)
+# and spins it up with lasers on when one starts.
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 # --rpm must match the velodyne driver's `rpm` parameter (velodyne_driver VLP16 params file in the image: 600)
-ExecStart=/usr/bin/python3 /usr/local/bin/jo-lidar-watchdog.py --ip 192.168.1.201 --rpm 600 --grace 15
+ExecStart=/usr/bin/python3 /usr/local/bin/jo-lidar-watchdog.py --ip 192.168.1.201 --rpm 600 --idle-rpm 300 --grace 15
 Restart=always
 RestartSec=5
 DynamicUser=yes
