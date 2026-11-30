@@ -16,9 +16,15 @@ node_profiling:
 topics:
   nav_msgs/msg/Odometry:
     - name: /odometry/gps                  # navsat output, map frame: trace 3-93 m^2 with a float/single fix
-      thresholds: {position_covariance_trace: {warn: 100}}
+      thresholds:
+        position_covariance_trace: {warn: 100}
+        covariance_growth_rate: {warn: 0.5}   # the float/single fix swings the covariance (Testudo session, 2026-11-24)
     - name: /odometry/global               # GPS-fused map EKF: trace 1-6 m^2 seen
       thresholds: {position_covariance_trace: {warn: 25}}
+
+  geometry_msgs/msg/PoseStamped:
+    - name: /motion_target                 # Nav2 publishes it only while a goal is active: not a dead topic
+      event_driven: true
 
   sensor_msgs/msg/Imu:
     - name: /imu/data

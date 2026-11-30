@@ -88,6 +88,8 @@ groups:
       - word: "Connected to the Bunker.*"     # bunker_base INFO (mlisi1/bunker_ros2 dev)
         regex: true
         color: "bold mint"
+      - word: "Safe mode: RC connected, /cmd_vel enabled"   # INFO; "RC not connected, /cmd_vel blocked" is a WARN
+        color: "bold mint"
 
   glim:
     color: "#B48CFF"

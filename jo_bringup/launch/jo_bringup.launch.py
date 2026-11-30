@@ -65,6 +65,12 @@ def generate_launch_description():
         description='Whether to launch the RealSense back camera stack'
     )
 
+    bunker_safe_mode_arg = DeclareLaunchArgument(
+        'bunker_safe_mode',
+        default_value='true',
+        description='Bunker: forward /cmd_vel only while the RC transmitter is connected (bunker_base safe_mode)'
+    )
+
     launch_bunker_arg = DeclareLaunchArgument(
         'bunker',
         default_value='false',
@@ -225,6 +231,7 @@ def generate_launch_description():
         launch_arguments={
             # /odom in odom -> base_link, no TF: the EKF owns odom -> base_link (mlisi1/bunker_ros2 dev)
             'publish_tf': 'false',
+            'safe_mode': LaunchConfiguration('bunker_safe_mode'),
         }.items(),       
         condition=bunker_condition
     )
@@ -346,6 +353,7 @@ def generate_launch_description():
         launch_front_cam_arg,
         launch_back_cam_arg,
         launch_bunker_arg,
+        bunker_safe_mode_arg,
         launch_localization_arg,
         launch_localization_gps_arg,
         launch_glim_view_arg,
