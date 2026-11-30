@@ -79,6 +79,16 @@ Everything starts from `jo_bringup.launch.py`; the aliases cover the usual combi
 Start the base in its own terminal (`bunker_only`), separately from the stack, so it can be stopped
 on its own.
 
+**Safe mode** (on by default): the base driver forwards `/cmd_vel` only while the RC transmitter is
+connected. When the RC drops, the driver sends one stop command and ignores `/cmd_vel` until it's
+back. With the RC on, its SWB switch still decides who drives. `bunker_only bunker_safe_mode:=false`
+restores the base's own behaviour (it takes CAN commands with the RC off).
+
+The base driver ([mlisi1/bunker_ros2](https://github.com/mlisi1/bunker_ros2) `dev`) publishes `/odom` (track
+odometry, `odom -> base_link`, no TF: the EKF owns it), `/bunker_status` (battery, errors, control
+mode, both motor drivers, per-track odometers, lights, the safe-mode state) and `/bunker_rc_state`
+(RC switches and sticks).
+
 Launch arguments (booleans unless noted), all appendable to the aliases:
 
 | Argument | Default | |
@@ -87,6 +97,7 @@ Launch arguments (booleans unless noted), all appendable to the aliases:
 | `gnss` | false | NTRIP client (needs the IMU, internet and `.env`) |
 | `front_cam`, `back_cam` | false | RealSense cameras, bound to their serial numbers |
 | `bunker` | false | Bunker base (prefer `bunker_only` in another terminal) |
+| `bunker_safe_mode` | true | Bunker accepts `/cmd_vel` only while the RC is connected |
 | `localization` / `localization_gps` | false | GLIM + EKF / dual EKF + navsat |
 | `navigation` / `navigation_gps` | false | Nav2 for local / GPS localization |
 | `rviz` | false | RViz, with the view `rviz_config` |
