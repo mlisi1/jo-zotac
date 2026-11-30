@@ -1,28 +1,28 @@
 # The robot
 
-Jo is an AgileX **Bunker Pro** tracked base carrying a sensor rack and a Zotac PC. Everything the robot does
-in software runs on that PC, in one Docker container.
+Jo is an AgileX **Bunker Pro** tracked base carrying one **rack** that holds everything else: every sensor,
+the GNSS antenna and the Zotac PC. Everything the robot does in software runs on that PC, in one Docker container.
 
 ```mermaid
 flowchart LR
-  subgraph Rack["Sensor rack"]
-    L[Velodyne VLP-16]
-    X[Xsens MTi-680G<br/>IMU + GNSS]
-    A((GNSS antenna))
+  subgraph Rack["Rack: sensors and PC"]
+    L["Velodyne VLP-16"]
+    X["Xsens MTi-680G<br/>IMU + GNSS"]
+    A(("GNSS antenna"))
+    CF["RealSense D456<br/>front"]
+    CB["RealSense D456<br/>back"]
+    PC["Zotac ZBOX<br/>RTX 3500 Ada"]
   end
-  CF[RealSense D456<br/>front]
-  CB[RealSense D456<br/>back]
-  PC[Zotac ZBOX<br/>RTX 3500 Ada]
-  B[Bunker Pro<br/>base controller]
-  RC((RC transmitter))
-  L -- Ethernet<br/>UDP 2368 --> PC
-  X -- USB serial<br/>400 Hz --> PC
+  B["Bunker Pro<br/>base controller"]
+  RC(("RC transmitter"))
+  L -->|"Ethernet, UDP 2368"| PC
+  X -->|"USB serial, 400 Hz"| PC
   A --> X
-  CF -- USB3 --> PC
-  CB -- USB3 --> PC
-  PC -- CAN 500 kbit --> B
-  RC -. radio .-> B
-  PC -. "NTRIP (internet)" .-> X
+  CF -->|"USB3"| PC
+  CB -->|"USB3"| PC
+  PC -->|"CAN 500 kbit/s"| B
+  RC -.->|"radio"| B
+  PC -.->|"NTRIP over internet"| X
 ```
 
 | Part | Model | Connection | Page |

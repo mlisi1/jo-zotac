@@ -16,7 +16,7 @@ All frames follow REP-103: **x forward, y left, z up**.
 | `imu_link` | `base_link` | (0.200, 0, 0.248) | — | the Xsens |
 | `front_camera_link` | `base_link` | (0.380, 0.048, 0.282) | — | front D456 reference (left IR imager) |
 | `back_camera_link` | `base_link` | (−0.266, −0.048, 0.282) | yaw π | back D456, looking backwards |
-| `rack` | `base_link` | (0.057, 0, 0.241) | — | the sensor rack (visual/collision only) |
+| `rack` | `base_link` | (0.057, 0, 0.241) | — | the rack holding every sensor and the PC (visual/collision only) |
 
 The camera drivers publish their own optical frames under `*_camera_link` (z forward, x right, y down).
 Track links (`*_roller`, `*_belt`, covers) exist for the visual model and the simulator.

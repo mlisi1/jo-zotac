@@ -5,40 +5,41 @@ Everything runs in one Docker container (`jo-zotac`) on the robot PC, on ROS 2 J
 ```mermaid
 flowchart TB
   subgraph Sensors
-    V[velodyne_driver<br/>/velodyne_points]
-    X[xsens_mti_node<br/>/imu/data, /gnss]
-    C[realsense x2<br/>/front_camera, /back_camera]
-    N[ntrip_client<br/>/rtcm]
+    V["velodyne_driver<br/>/velodyne_points"]
+    X["xsens_mti_node<br/>/imu/data, /gnss"]
+    C["realsense x2<br/>/front_camera, /back_camera"]
+    N["ntrip_client<br/>/rtcm"]
   end
   subgraph Localization
-    G[GLIM<br/>/glim_ros/odometry/local]
-    VO[rgbd_odometry<br/>/visodom/odom]
-    E1[EKF odom<br/>/odometry/filtered (local)<br/>/odometry/local (GPS)<br/>odom→base_link]
-    NS[navsat_transform<br/>/odometry/gps]
-    E2[EKF map<br/>/odometry/global, map→odom]
-    HA[heading_alignment_node]
+    G["GLIM<br/>/glim_ros/odometry/local"]
+    VO["rgbd_odometry<br/>/visodom/odom"]
+    E1["EKF odom<br/>/odometry/filtered in local mode<br/>/odometry/local in GPS mode<br/>odom to base_link"]
+    NS["navsat_transform<br/>/odometry/gps"]
+    E2["EKF map<br/>/odometry/global, map to odom"]
+    HA["heading_alignment_node"]
   end
   subgraph Navigation
-    NAV[Nav2<br/>planner, Graceful controller, costmaps]
+    NAV["Nav2<br/>planner, Graceful controller, costmaps"]
   end
-  B[bunker_base<br/>/cmd_vel → CAN]
+  B["bunker_base<br/>/cmd_vel to CAN"]
   V --> G
   X --> G
   C --> VO
   G --> E1
-  X -- yaw rate --> E1
+  X -->|"yaw rate"| E1
   VO --> E1
   N --> X
-  X -- /gnss --> NS
+  X -->|"/gnss"| NS
   E1 --> NS
   NS --> E2
   E1 --> E2
-  HA -. datum .-> NS
+  HA -.->|"datum"| NS
   E1 --> NAV
   E2 --> NAV
   V --> NAV
-  NAV -- /cmd_vel --> B
+  NAV -->|"/cmd_vel"| B
 ```
+
 
 | Layer | Pieces | Page |
 |---|---|---|
