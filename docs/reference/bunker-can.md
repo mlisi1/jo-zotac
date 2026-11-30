@@ -13,10 +13,10 @@ AgileX protocol V2 as implemented by `ugv_sdk`, with what was measured on Jo's B
 | `0x241` | 50 Hz | RC: byte 0 switches, bytes 1–4 sticks, byte 5 knob VRA, byte 6 reserved, byte 7 counter | `/bunker_rc_state`, safe mode |
 | `0x252`, `0x253` | 50 Hz | motor drivers 1 and 2, high-speed: rpm, current, encoder pulses | `/bunker_status` |
 | `0x262`, `0x263` | 10 Hz | motor drivers 1 and 2, low-speed: driver voltage, temperatures, fault flags | `/bunker_status` |
-| `0x311` | 50 Hz | per-track odometers (left, right; int32, mm per the protocol, not yet checked) | `/bunker_status` |
+| `0x311` | 50 Hz | per-track odometers (left, right; int32, mm per the protocol, but the published value moves ~0.0024 per metre: unit unresolved) | `/bunker_status` |
 
-The drivers report as `motor_id` 1 and 2 (`0x251 + id`, `0x261 + id`). Upstream code only read ids 0 and 1, so
-one driver was missing.
+The drivers report as `motor_id` 1 and 2 (`0x251 + id`, `0x261 + id`): **1 = right track, 2 = left** (checked
+from the 2026-11-30 bags). Upstream code only read ids 0 and 1, so one driver was missing.
 
 ## Control mode (byte 1 of `0x211`)
 

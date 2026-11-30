@@ -27,7 +27,8 @@ Things that don't work, or work only partly, and were accepted or deferred.
 - **The LiDAR idles at 300 rpm, not off**: the sensor has no motor-off setting and 0 rpm whines. Removing the idle
   draw needs a relay on its supply.
 - **Bunker light fields are meaningless** (no lights on the Bunker Pro).
-- **Bunker status values not yet verified**: left/right `motor_id`, odometer unit, battery voltage scaling.
+- **Bunker status values not yet verified**: the odometer unit (~0.0024 per metre) and `battery_voltage` (not a
+  voltage as decoded). `motor_id` 1 = right, 2 = left is checked.
 
 ## Interface
 

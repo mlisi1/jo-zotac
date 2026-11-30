@@ -21,7 +21,9 @@ alias open_vslam='bash /home/ros/utils/open_vslam_map.sh'
 # Topic health (Testudo) with the robot config jo_bringup/config/testudo.yaml (needs Testudo >= ef154f0;
 # thresholds from the 2026-11-23 field bags, every other topic monitored at the defaults). health_headless:
 # no TUI, results on /testudo/overall and /testudo/<plugin> (scripts, remote checks).
-alias health='ros2 run testudo testudo watch -c /home/ros/src/jo_bringup/config/testudo.yaml'
+# DENDROS_DISABLE=1: DendROS's ros2 function pipes `ros2 run` output into its colorizer, so the TUI's stdout
+# is a pipe and Textual can't read the terminal size (wrong size, resizes ignored).
+alias health='DENDROS_DISABLE=1 ros2 run testudo testudo watch -c /home/ros/src/jo_bringup/config/testudo.yaml'
 alias health_headless='ros2 run testudo testudo watch --headless -c /home/ros/src/jo_bringup/config/testudo.yaml'
 # Xsens MTi stored settings (alignment RotSensor/RotLocal, filter profile, outputs and rates, option flags), read
 # straight from the device with the XDA library. STOP the Xsens driver first (sensors/full_* hold the port).

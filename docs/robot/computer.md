@@ -39,6 +39,12 @@ the Xsens latency timer and the LiDAR state.
 `AllowMulticast=spdp`: **multicast for discovery only**, data unicast. Multicast data saturated the LAN together
 with the VLP-16's broadcasts, and delayed `/velodyne_points` by ~1 s.
 
+**Participant limit.** `rmw_cyclonedds_cpp` (Jazzy) runs Cyclone with `ParticipantIndex=auto` and
+`MaxAutoParticipantIndex=32`: at most 33 processes with a ROS context on the host, the 34th fails with "Failed to
+find a free participant index for domain 0". A full GPS session (navigation + `bunker_only` + Testudo + recorder +
+`heading_align`) hit it on 2026-11-30. `cyclonedds.xml` raises it to 120 (checked in the Jazzy image: 60
+processes start, and a pub/sub pair beyond index 32 communicates).
+
 All processes use ROS domain 0. Tests on a shared machine must use another domain.
 
 ## Networks

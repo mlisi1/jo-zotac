@@ -98,7 +98,11 @@ groups:
       - glim_rosnode       # executable
       - glim_ros           # node
       - rviz_viewer        # node of GLIM's ROS output module
+      - "wait_lidar_ready*"  # jo_navigation gate before GLIM (plain process, waits for the VLP-16 at speed)
     highlight:
+      - word: "VLP-16 ready: .*"   # wait_lidar_ready stdout: GLIM starts now
+        regex: true
+        color: "@#B48CFF"
       - word: "load lib\\w+\\.so"
         regex: true
         color: "@#B48CFF"

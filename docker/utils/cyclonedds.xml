@@ -11,11 +11,22 @@
   AllowMulticast=spdp keeps multicast for discovery only (remote machines can
   still find the robot); all data is sent unicast, so local traffic stays on
   loopback and never leaves the PC.
+
+  MaxAutoParticipantIndex: rmw_cyclonedds_cpp (Jazzy 2.2.4) runs Cyclone with
+  ParticipantIndex=auto and MaxAutoParticipantIndex=32, so at most 33 processes
+  with a ROS context per host and domain. The 34th fails with "Failed to find a
+  free participant index for domain 0" (field run 2026-11-30: full_gps_navigation
+  + bunker_only + Testudo + recorder + heading_align). This file is applied after
+  the rmw's settings, so 120 here wins. Checked in jo-sim:latest (same rmw): 60
+  processes start, and a pub/sub pair beyond index 32 still communicates.
 -->
 <CycloneDDS xmlns="https://cdds.io/config">
   <Domain Id="any">
     <General>
       <AllowMulticast>spdp</AllowMulticast>
     </General>
+    <Discovery>
+      <MaxAutoParticipantIndex>120</MaxAutoParticipantIndex>
+    </Discovery>
   </Domain>
 </CycloneDDS>

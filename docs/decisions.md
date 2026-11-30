@@ -32,6 +32,7 @@ Why things are the way they are, one line each. Grouped by area.
 | Heading alignment by a straight drive before GPS missions | GLIM's `odom` heading is arbitrary and the Xsens heading is unusable; the GPS course gives the true heading |
 | navsat `wait_for_datum: true` | the datum comes from the heading alignment |
 | GLIM's `map → odom` only in local mode | in GPS mode the map EKF owns it |
+| GLIM starts after the LiDAR is at speed (`wait_lidar_ready.py`) | its 1 s LOOSE initialization on spin-up scans gave a 5.8 m/s² accel bias and a diverged odometry (2026-11-30) |
 | Republishing GLIM yaw into the map EKF: **rejected** | "not a real solution" for the map→odom drift |
 | `gtsam_points` from source | GLIM master needs `has_index`, newer than the PPA's release |
 
@@ -42,6 +43,7 @@ Why things are the way they are, one line each. Grouped by area.
 | GPS controller `v_angular_max` 2.0 rad/s | at 5 it asked for 7.8 rad/s, the smoother clipped to 2 and the base turned ~1.4: overshoot at the goals |
 | `v_angular_min_in_place` stays 1.0 | the cap must not go below what the base needs to turn |
 | Local smoother cap 0.7 m/s | the maintainer's choice for the local demos |
+| GPS speed cap 1.0 m/s (controller and smoother) | at 1.5/2.0 the base reached 1.39 m/s between close waypoints (field run 2026-11-30) |
 
 ## Data and tools
 
@@ -52,6 +54,7 @@ Why things are the way they are, one line each. Grouped by area.
 | Explicit topic lists in the recording profiles | a profile records exactly what it says; new topics are added on purpose |
 | Heavy topics best-effort for the recorder | a slow disk drops bag messages instead of throttling GLIM/Nav2 |
 | DDS multicast for discovery only | multicast data saturated the LAN and delayed the LiDAR by ~1 s |
+| `MaxAutoParticipantIndex` 120 | the rmw's 32 allowed 33 processes; a full field session ran out (2026-11-30) |
 | Testudo always with the robot config | bare, normal conditions show as warnings |
 | One Docker image, three packages mounted | configs and launch files change without a rebuild |
 | Dockerfile layers stable → volatile, each `ARG` right before its layer | bumping a fork rebuilds only the cheap tail |

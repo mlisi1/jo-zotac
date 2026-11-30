@@ -33,14 +33,19 @@ values are parameters (`odom_cov.*`). Nothing in the stack fuses `/odom` today.
 `/bunker_status` details:
 
 - `actuator_states[2]`: the two motor drivers (`motor_id` 1 and 2 on the Bunker Pro, CAN 0x252/0x253), each with
-  rpm, current, encoder pulses, driver voltage and temperatures, fault flags.
-- `left_odometer`, `right_odometer`: cumulative distance per track since the base powered on (the base reports
-  mm; converted to m).
+  rpm, current, encoder pulses, driver voltage and temperatures, fault flags. **`motor_id` 1 is the right track,
+  2 the left**; driving forward, both report negative `rpm` (~-515 at 0.69 m/s, ~-765 at 1.0 m/s). From the
+  2026-11-30 field bags: turning left on the spot, motor 1 runs forward and motor 2 backward.
+- `left_odometer`, `right_odometer`: cumulative per-track counters since the base powered on. **Not metres**: they
+  change by ~0.0024 per metre driven (~1 per 410 m, steps of 0.001), the left one counts down driving forward,
+  the right one up (2026-11-30 bags, 30 m of straight driving).
 - Light fields: the controller sends a light frame, but **the Bunker Pro has no lights**; the values mean nothing.
 
 !!! question "Not yet verified on the robot"
-    Which `motor_id` is the left track (sign of `rpm` turning on the spot); whether the odometers are really in mm;
-    the battery voltage scaling (the raw status bytes suggest the SDK's 0.1 V unit may be wrong for this base).
+    The odometers' real unit (the raw `0x311` bytes and a measured drive); `battery_voltage`: it is not a voltage
+    in 0.1 V. It reads 390–660, drops with motor current (r = -0.68) and always ends in .4, while the motor
+    drivers report 68–72 V (the raw `0x211` bytes and a multimeter reading are needed). What clears the latched
+    error 0x0004.
 
 ## Who drives: SWB
 

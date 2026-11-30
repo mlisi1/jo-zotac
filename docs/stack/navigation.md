@@ -9,7 +9,7 @@ Nav2 runs in one of two configurations, both in `jo_navigation/config/`:
 | Odometry | `/odometry/filtered` (the local EKF) | `/odometry/local` (the odom EKF) |
 | Goals | poses in `odom` | lat/lon waypoints |
 | Controller | Graceful controller, 20 Hz | Graceful controller, 15 Hz, `v_angular_max` 2.0 rad/s |
-| Speed cap (velocity smoother) | 0.7 m/s | 2.0 m/s, 2.0 rad/s |
+| Speed cap | 0.7 m/s (smoother; the controller asks up to 1.5) | 1.0 m/s (controller and smoother), 2.0 rad/s |
 | Waypoint pause | 0.2 s | 3 s |
 
 Common to both: the NavFn planner (`GridBased`), 5 cm costmaps, a circular footprint `robot_radius: 0.52`,

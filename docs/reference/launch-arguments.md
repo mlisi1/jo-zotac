@@ -32,6 +32,8 @@ line (`full_navigation glim_view:=true`).
 | `glim_view` | false | both | GLIM's 3D viewer |
 | `glim_config` | `config/glim/glim_config_bunker` | both | GLIM config directory |
 | `glim_anchor_frame` | `base` | both | origin of GLIM's frames: `base` (initial `base_link` pose) or `imu` |
+| `glim_wait_lidar` | true | both | start GLIM only once the VLP-16 is at speed with lasers on (ignored with `use_sim_time`) |
+| `glim_lidar_ip` | `192.168.1.201` | both | VLP-16 address for `glim_wait_lidar` |
 | `visodom` | true | both | RTAB-Map visual odometry |
 | `vslam` | false | both | RTAB-Map visual SLAM |
 | `params_file` | `config/localization.yaml` / `localization_gps.yaml` | each | EKF/navsat parameters |

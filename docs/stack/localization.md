@@ -21,6 +21,12 @@ into `glim_config_bunker_sim`).
   are in `config_sensors.json` ([Calibration](../calibration/lidar.md)).
 - `glim_anchor_frame` (default `base`): the origin of GLIM's frames is the initial `base_link` pose (x, y, z,
   yaw); `imu` would use the initial IMU pose, upstream's behaviour.
+- **GLIM waits for the LiDAR** (`glim_wait_lidar`, default true): `wait_lidar_ready.py` polls the VLP-16's web API
+  and GLIM starts once the lasers are on and the motor is at the commanded rpm for 2 s (+1 s). GLIM's `LOOSE`
+  initialization estimates gravity, velocity and IMU bias from the LiDAR odometry of its first second; started
+  while the watchdog spins the sensor up from idle, it began with a 5.8 m/s² accelerometer bias, fell behind and
+  diverged on the first spin in place (field bag `20261130_134042`). Skipped with `use_sim_time` (jo_sim,
+  replays); if the sensor can't be read within 60 s GLIM starts anyway, with a warning.
 - `glim_view:=true` opens GLIM's 3D viewer (needs a display).
 - GLIM's `odom` frame has an **arbitrary heading**: the robot's heading when GLIM started.
 
