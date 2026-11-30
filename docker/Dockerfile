@@ -146,7 +146,7 @@ RUN cd src && git clone -q https://github.com/ros-drivers/velodyne.git \
 # in /bunker_status, publish_tf (off by default), odometry covariance/stamps, /bunker_rc_state, per-track
 # odometers, safe_mode (cmd_vel only while the RC is connected; jo_bringup turns it on).
 ARG UGV_SDK_REF=a2f2cee
-ARG BUNKER_ROS2_REF=083a17d
+ARG BUNKER_ROS2_REF=0413462
 RUN cd src && git clone -q --branch dev https://github.com/mlisi1/ugv_sdk.git \
  && git -C ugv_sdk checkout -q ${UGV_SDK_REF} \
  && git clone -q --branch dev https://github.com/mlisi1/bunker_ros2.git \
