@@ -1,4 +1,3 @@
-# jo_bringup local navigation view (full_navigation): Nav2 + GLIM map + EKF odometry. Fixed frame map.
 Panels:
 - Class: rviz_common/Displays
   Help Height: 0
@@ -462,32 +461,6 @@ Visualization Manager:
       Planned Path: true
       Value: true
     Zoom Factor: 1
-  - Angle Tolerance: 0.1
-    Class: rviz_default_plugins/Odometry
-    Covariance:
-      Value: false
-    Enabled: true
-    Keep: 300
-    Name: EKF odometry/local
-    Position Tolerance: 0.1
-    Shape:
-      Alpha: 1
-      Axes Length: 1
-      Axes Radius: 0.1
-      Color: 25; 255; 0
-      Head Length: 0.1
-      Head Radius: 0.08
-      Shaft Length: 0.3
-      Shaft Radius: 0.03
-      Value: Arrow
-    Topic:
-      Depth: 5
-      Durability Policy: Volatile
-      Filter size: 10
-      History Policy: Keep Last
-      Reliability Policy: Reliable
-      Value: /odometry/local
-    Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48

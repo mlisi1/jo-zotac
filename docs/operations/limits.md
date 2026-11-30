@@ -34,5 +34,3 @@ Things that don't work, or work only partly, and were accepted or deferred.
 - **The simulator** doesn't publish `/bunker_status` or `/bunker_rc_state`, and its bringup has no `rviz_config`
   yet.
 - **`bunker:=true` in the bringup races the CAN setup**; start the base with `bunker_only` instead.
-- **The `navigation` RViz view shows `/odometry/local`**, but in local mode the EKF publishes `/odometry/filtered`
-  (only GPS mode remaps it to `/odometry/local`), so that display stays empty with `full_navigation`.

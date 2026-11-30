@@ -49,7 +49,8 @@ There is one RViz, started by the bringup with `rviz:=true`. Each alias picks it
 | View | Shows | Fixed frame |
 |---|---|---|
 | `sensors` | LiDAR, camera clouds and images, TF | `base_footprint` |
-| `navigation` | Nav2 (costmaps, plan, footprint), the GLIM map, `/odometry/local` (empty in local mode, see [Known limits](../operations/limits.md)) | `map` |
-| `gps_navigation` | Nav2, `/odometry/global`, `/odometry/gps` | `map` |
+| `navigation` | Nav2 (costmaps, plan, footprint), the GLIM map | `map` |
+| `gps_navigation` | Nav2 (costmaps, plan, footprint) | `map` |
 
-RViz subscribes best-effort, so it can't slow the camera drivers down.
+RViz subscribes best-effort, so it can't slow the camera drivers down. The views show no odometry displays (not
+needed; check odometry with `ros2 topic echo` or Testudo).
