@@ -36,6 +36,7 @@ Start with `diagnostics` (Testudo with the robot config): it names most of these
 | `heading_align` warns about the fit | short or curved drive, poor GPS | run again with a longer drive (`heading_align 20`) |
 | GLIM: "IMU prediction is not good" | LiDAR–IMU calibration or IMU bias | see [LiDAR-IMU](../calibration/lidar.md#validating-with-glims-imu-check) |
 | GLIM odometry runs away (metres per second, often on a spin in place), its output lags seconds behind | GLIM started on spin-up scans: `/glim_ros/imu_bias_with_cov` linear bias of metres/s² (normal < 0.2) | restart the localization; keep `glim_wait_lidar` on |
+| GLIM output lags more and more while the robot stands still, catches up when it moves | odometry re-solving in batch every update (velocity relinearization) | the image's GLIM patch with `isam2_relinearize_thresh_velocity` 0.5 in the GLIM config; check the GLIM log line "relinearization thresholds: ... velocity=0.5" |
 | `/odometry/local` jumps | something fuses the Xsens yaw | the EKFs must take only the IMU yaw rate |
 | "Controller patience exceeded" near slopes | the local costmap marks sloped ground lethal | known; see [Known limits](limits.md) |
 | "Collision detected in trajectory", then patience exceeded | something taller than the deck (people, bushes) within ~2 m of the path; the VoxelLayer keeps it until cleared | the BT clears the costmap and retries; keep people ~3 m away |

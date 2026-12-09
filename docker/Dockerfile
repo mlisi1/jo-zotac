@@ -129,10 +129,16 @@ RUN for r in "rtabmap ${RTABMAP_REF}" "rtabmap_ros ${RTABMAP_ROS_REF}"; do set -
 
 # --- GLIM core: koide3/glim >= 1a197c9 is needed by glim_ros2@dev (contains the a9be365 GTSAM 4.3
 # ImuFactor fix, koide3/glim#306).
+# Local patch docker/patches/glim_relin_velocity.patch: config key odometry_estimation.isam2_relinearize_thresh_velocity
+# (separate iSAM2 relinearization threshold for the velocity variables). With the scalar threshold, the robot's
+# vibration-driven velocity updates made the odometry re-solve in batch every update while standing still, and GLIM
+# fell behind (+0.28 s per s). Remove the patch once upstream GLIM supports per-type thresholds.
 ARG GLIM_REF=1a197c999e4865f5cab7c9cd25474128413ebbca
+COPY --chown=1000:1000 docker/patches/glim_relin_velocity.patch /tmp/glim_relin_velocity.patch
 RUN mkdir src/glim && cd src/glim && git init -q \
  && git remote add origin https://github.com/koide3/glim.git \
  && git fetch -q --depth 1 origin ${GLIM_REF} && git checkout -q FETCH_HEAD \
+ && git apply /tmp/glim_relin_velocity.patch \
  && cd ~ && source /opt/ros/jazzy/setup.bash \
  && colcon build --packages-select glim --cmake-args -DCMAKE_BUILD_TYPE=Release
 

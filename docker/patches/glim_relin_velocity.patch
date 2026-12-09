@@ -1,0 +1,43 @@
+diff --git a/include/glim/odometry/odometry_estimation_imu.hpp b/include/glim/odometry/odometry_estimation_imu.hpp
+index a101ba6..496342d 100644
+--- a/include/glim/odometry/odometry_estimation_imu.hpp
++++ b/include/glim/odometry/odometry_estimation_imu.hpp
+@@ -58,6 +58,7 @@ public:
+   bool use_isam2_dogleg;
+   double isam2_relinearize_skip;
+   double isam2_relinearize_thresh;
++  double isam2_relinearize_thresh_velocity;  // jo-zotac patch: < 0 = same as isam2_relinearize_thresh
+ 
+   // Marginal computation params
+   bool compute_covs;  // Whether to compute marginal covariances of the latest frame (X(i), V(i), B(i))
+diff --git a/src/glim/odometry/odometry_estimation_imu.cpp b/src/glim/odometry/odometry_estimation_imu.cpp
+index d958279..fb2a19c 100644
+--- a/src/glim/odometry/odometry_estimation_imu.cpp
++++ b/src/glim/odometry/odometry_estimation_imu.cpp
+@@ -74,6 +74,7 @@ OdometryEstimationIMUParams::OdometryEstimationIMUParams() {
+   use_isam2_dogleg = config.param<bool>("odometry_estimation", "use_isam2_dogleg", false);
+   isam2_relinearize_skip = config.param<int>("odometry_estimation", "isam2_relinearize_skip", 1);
+   isam2_relinearize_thresh = config.param<double>("odometry_estimation", "isam2_relinearize_thresh", 0.1);
++  isam2_relinearize_thresh_velocity = config.param<double>("odometry_estimation", "isam2_relinearize_thresh_velocity", -1.0);
+ 
+   compute_covs = config.param<bool>("odometry_estimation", "compute_covs", false);
+ 
+@@ -119,6 +120,18 @@ OdometryEstimationIMU::OdometryEstimationIMU(std::unique_ptr<OdometryEstimationI
+   isam2_params.findUnusedFactorSlots = true;
+   isam2_params.relinearizeSkip = params->isam2_relinearize_skip;
+   isam2_params.setRelinearizeThreshold(params->isam2_relinearize_thresh);
++  if (params->isam2_relinearize_thresh_velocity >= 0.0) {
++    // jo-zotac patch: separate relinearization threshold for the velocity variables. With one scalar threshold,
++    // vibration-driven velocity updates (~0.15 m/s) mark old variables at standstill and iSAM2 re-solves in batch
++    // every update (all VGICP GPU factors relinearized, ~2x the frame time)
++    const double t = params->isam2_relinearize_thresh;
++    gtsam::FastMap<char, gtsam::Vector> thresholds;
++    thresholds['x'] = gtsam::Vector6::Constant(t);
++    thresholds['v'] = gtsam::Vector3::Constant(params->isam2_relinearize_thresh_velocity);
++    thresholds['b'] = gtsam::Vector6::Constant(t);
++    isam2_params.setRelinearizeThreshold(thresholds);
++    logger->info("relinearization thresholds: pose/bias={} velocity={}", t, params->isam2_relinearize_thresh_velocity);
++  }
+   smoother.reset(new FixedLagSmootherExt(params->smoother_lag, isam2_params));
+ 
+ #ifdef GTSAM_USE_TBB

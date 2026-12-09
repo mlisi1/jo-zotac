@@ -11,13 +11,17 @@ user `ros` (uid 1000, passwordless sudo, group `dialout`).
 | GTSAM 4.3, iridescence | koide3's PPA | — |
 | `gtsam_points` (CUDA) | `koide3/gtsam_points` from source | `GTSAM_POINTS_REF`, `CUDA_ARCHS` (89) |
 | RTAB-Map + `rtabmap_ros` | `introlab`, the same commits as jo_sim | `RTABMAP_REF`, `RTABMAP_ROS_REF` |
-| GLIM core | `koide3/glim` | `GLIM_REF` (`1a197c9`) |
+| GLIM core | `koide3/glim` + local patch `docker/patches/glim_relin_velocity.patch` | `GLIM_REF` (`1a197c9`) |
 | Velodyne, Xsens + NTRIP | `ros-drivers/velodyne`, `mlisi1/Xsens_MTi_ROS_Driver_and_Ntrip_Client` (`ros2`) | unpinned |
 | Bunker driver | `mlisi1/ugv_sdk`, `mlisi1/bunker_ros2` (`dev`) | `UGV_SDK_REF`, `BUNKER_ROS2_REF` |
 | GLIM ROS node | `mlisi1/glim_ros2` (`dev`) | `GLIM_ROS_REF` |
 | DendROS | `mlisi1/DendROS` | `DENDROS_VERSION` (release) |
 | Testudo | `mlisi1/testudo` | `TESTUDO_VERSION` |
 | apt | Nav2 (selected packages), robot_localization, realsense2, plotjuggler, ffmpeg, xclip, ... | — |
+
+Why the GLIM patch: it adds `odometry_estimation.isam2_relinearize_thresh_velocity` (a separate iSAM2 relinearization
+threshold for the velocity variables, 0.5 in `glim_config_bunker`). See [Decisions](../decisions.md). Remove it once
+upstream GLIM supports per-type thresholds; a `GLIM_REF` bump must check that the patch still applies.
 
 Why `gtsam_points` from source: GLIM's current master needs `IndexedSlidingWindow::has_index`, newer than the
 PPA's 1.2.2. CUDA, GTSAM, `gtsam_points`, GLIM and `glim_ros2` are kept in sync with jo_sim's image.

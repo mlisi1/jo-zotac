@@ -35,6 +35,7 @@ Why things are the way they are, one line each. Grouped by area.
 | GLIM starts after the LiDAR is at speed (`wait_lidar_ready.py`) | its 1 s LOOSE initialization on spin-up scans gave a 5.8 m/s² accel bias and a diverged odometry (2026-11-30) |
 | Republishing GLIM yaw into the map EKF: **rejected** | "not a real solution" for the map→odom drift |
 | `gtsam_points` from source | GLIM master needs `has_index`, newer than the PPA's release |
+| GLIM velocity relinearization threshold 0.5 (local GLIM patch), poses/bias stay 0.1 | vibration moves the velocity estimates ~0.15 m/s per update; with one 0.1 threshold, after ~5 s standing still every odometry update became a full batch re-solve (all GPU registration factors), and GLIM fell behind +0.28 s per s (seen since June 2026). Replays 2026-12-09: no batch storm, trajectory within run-to-run spread; a global 1.0 drifted in height |
 
 ## Navigation
 
