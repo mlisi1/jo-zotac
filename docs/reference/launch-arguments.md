@@ -23,6 +23,7 @@ line (`full_navigation glim_view:=true`).
 | `rviz_config` | '' | `sensors`, `navigation`, `gps_navigation` or a `.rviz` path; empty = chosen from the stacks launched |
 | `glim_view` | false | GLIM's viewer |
 | `use_sim_time` | false | for replays |
+| `experiment` | '' | [experiments](../stack/experiments.md) to launch, comma-separated (must be built: `$JO_EXPERIMENTS`) |
 
 ## Localization (`jo_navigation`)
 

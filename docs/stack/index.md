@@ -49,6 +49,7 @@ flowchart TB
 | Navigation | Nav2 in the `odom` frame (local) or the `map` frame (GPS); missions | [Navigation and missions](navigation.md) |
 | Data | bag recording profiles, GLIM maps, video export | [Recording and maps](recording.md) |
 | Tools | DendROS (log grouping), Testudo (topic health) | [DendROS and Testudo](tools.md) |
+| Experiments | new algorithms on trial, declared by a manifest, built into an overlay at container start | [Experiments](experiments.md) |
 
 Two modes:
 

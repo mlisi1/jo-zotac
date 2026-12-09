@@ -1,0 +1,12 @@
+# Topics that are published but deliberately NOT recorded. `jo_exp audit` (started with experiment:=, and
+# at every record_*) warns about any published topic that is in none of the record_* profiles, no built
+# experiment manifest, and not here. Every entry needs a reason. fnmatch patterns allowed (* ?).
+topics:
+  - topic: /clock
+    reason: replays only (bag time), never on the robot
+  - topic: /visodom/mapData
+    reason: heavy; the same data is in /saved_maps/*_rtabmap/rtabmap.db
+  - topic: /visodom/cloud_map
+    reason: heavy; rebuilt from rtabmap.db (export_vslam)
+  - topic: /visodom/octomap_*
+    reason: heavy; rebuilt from rtabmap.db

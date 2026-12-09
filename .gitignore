@@ -8,6 +8,7 @@ bags/*
 *.md
 # the handbook (docs/) is published; other *.md notes stay local
 !docs/**/*.md
+!AGENTS.md
 calibration/external/*
 calibration/runs/*
 !calibration/external/.gitkeep
@@ -17,3 +18,6 @@ calibration/runs/*
 docker/utils/dendROS/node_colors.yaml
 docker/utils/dendROS/last_run/
 docker/utils/dendROS/*.tmp
+# Experiments: manifests and adapters are tracked; cloned sources and the overlay build are not
+experiments/.ws/
+experiments/*/src/

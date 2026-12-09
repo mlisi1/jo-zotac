@@ -20,6 +20,12 @@ Any extra `--ros-args` can follow the name. Bags go to `bags/<YYYYmmdd_HHMMSS>_<
 
 - **The topic lists are explicit** (`docker/utils/recording/*.yaml`): a new topic is recorded only once it's
   added there, with the `# Topics: N` header updated.
+- **Experiments are added automatically.** `record_all`, `record_compressed` and `record_sensors` also record
+  every topic listed in the manifest of each built [experiment](experiments.md), and they write
+  `<bag>.experiments.yaml` next to the bag (which commit of each experiment was built).
+- **Unrecorded topics are reported.** Every `record_*` runs `jo_exp audit` once. It warns about each published
+  topic that is in none of the three `record_*` profiles, no experiment manifest, and not in
+  `docker/utils/recording/not_recorded.yaml` (topics left out on purpose, each with a reason).
 - `qos_overrides.yaml` makes the heavy topics best-effort for the recorder, so a slow disk drops bag messages
   instead of throttling GLIM or Nav2.
 - All profiles include the 14 `/testudo/*` topics.

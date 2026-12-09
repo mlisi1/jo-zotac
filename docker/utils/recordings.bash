@@ -2,13 +2,24 @@
 # docker/utils/recording/*.yaml (mounted at /home/ros/utils/recording).
 _REC_CFG=/home/ros/utils/recording
 _REC_DEST=/home/ros/bags
+_JO_EXP=/home/ros/utils/experiments/jo_exp.py
 
 _record() {  # _record <profile> <name> [extra --ros-args ...]
     local profile="$1" name="$2"; shift 2
+    local params="${_REC_CFG}/${profile}.yaml" bag="${_REC_DEST}/$(date +%Y%m%d_%H%M%S)_${name}"
     mkdir -p "$_REC_DEST"
+    # record_all/compressed/sensors: + the topics of the built experiments (their manifests), a snapshot of
+    # which experiment code was built (<bag>.experiments.yaml), and an audit of published-but-unrecorded topics
+    if [[ "$profile" == record_* && -f "$_JO_EXP" ]]; then
+        local merged
+        merged=$(mktemp --suffix=.yaml /tmp/jo_record_XXXXXX)
+        if python3 "$_JO_EXP" record-params "$profile" "$merged"; then params="$merged"; fi
+        python3 "$_JO_EXP" snapshot "${bag}.experiments.yaml"
+        ( python3 "$_JO_EXP" audit & )
+    fi
     ros2 run rosbag2_transport recorder --ros-args \
-        --params-file "${_REC_CFG}/${profile}.yaml" \
-        -p storage.uri:="${_REC_DEST}/$(date +%Y%m%d_%H%M%S)_${name}" \
+        --params-file "$params" \
+        -p storage.uri:="$bag" \
         "$@"
 }
 

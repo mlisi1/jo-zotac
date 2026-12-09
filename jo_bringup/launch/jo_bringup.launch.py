@@ -2,7 +2,7 @@ from launch import LaunchDescription
 from launch_ros.actions import Node
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.actions import IncludeLaunchDescription, SetEnvironmentVariable, DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler, OpaqueFunction, GroupAction, SetLaunchConfiguration, LogInfo
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_share_directory, PackageNotFoundError
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch.event_handlers import OnShutdown
@@ -116,6 +116,15 @@ def generate_launch_description():
     )
    
 
+
+    # Experiments (docs/stack/experiments.md): names of experiments/<name>/, built at container start from
+    # $JO_EXPERIMENTS. Each one's Jo adapter launch is included; an unknown or broken one aborts the launch.
+    experiment_arg = DeclareLaunchArgument(
+        'experiment',
+        default_value='',
+        description='Experiments to launch, comma-separated (experiments/<name>/, must be in $JO_EXPERIMENTS; '
+                    '`jo_exp list`)'
+    )
 
     # PKGS
     imu_pkg = get_package_share_directory('xsens_mti_ros2_driver')
@@ -291,6 +300,22 @@ def generate_launch_description():
 
 
 
+    ## Experiments. The package name is written literally on purpose: DendROS finds the included packages
+    ## by parsing this file, and merges the generated jo_experiments config (the experiments' log groups).
+    def include_experiments(context, *args, **kwargs):
+        if not LaunchConfiguration('experiment').perform(context).strip():
+            return []
+        try:
+            exp_pkg = get_package_share_directory('jo_experiments')
+        except PackageNotFoundError:
+            raise RuntimeError('experiment:= given, but the jo_experiments overlay is not built/sourced: '
+                               'restart the container (its entrypoint builds it) or run `jo_exp build`')
+        return [IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(os.path.join(exp_pkg, 'launch', 'experiments.launch.py')))]
+
+    experiments = OpaqueFunction(function=include_experiments)
+
+
     # NODES 
 
     def rviz_node(context, *args, **kwargs):
@@ -362,6 +387,7 @@ def generate_launch_description():
         imu_param_file_arg,  
         gnss_param_file_arg,  
         use_sim_time_arg,
+        experiment_arg,
         description,
         imu,
         resolve_ntrip_params_action,
@@ -375,6 +401,7 @@ def generate_launch_description():
         rviz,
         front_cam,
         back_cam,
+        experiments,
         can_up_action,
         can_down_on_shutdown
     ])

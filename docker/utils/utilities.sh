@@ -1,5 +1,7 @@
 source /opt/ros/jazzy/setup.bash
 source /home/ros/install/setup.bash
+# Experiments overlay (built by the entrypoint from $JO_EXPERIMENTS; docs/stack/experiments.md)
+[ -f /home/ros/experiments/.ws/install/setup.bash ] && source /home/ros/experiments/.ws/install/setup.bash
 source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
 
 # rviz_config: the RViz view of each alias; append rviz:=true to open it (one RViz, launched by jo_bringup)
@@ -8,6 +10,14 @@ alias full_sensors='ros2 launch jo_bringup jo_bringup.launch.py front_cam:=true 
 alias bunker_only='ros2 launch jo_bringup jo_bringup.launch.py imu:=false lidar:=false bunker:=true'
 alias offline_viewer='ros2 run glim_ros offline_viewer'
 source /home/ros/utils/save_map.bash
+# jo_exp: experiments (new, check, sync, build, list, audit). After `jo_exp build` the overlay is re-sourced.
+#   JO_EXPERIMENTS=a,b jo_exp build     builds another set without restarting the container
+jo_exp() {
+    python3 /home/ros/utils/experiments/jo_exp.py "$@" || return
+    if [ "$1" = build ] && [ -f /home/ros/experiments/.ws/install/setup.bash ]; then
+        source /home/ros/experiments/.ws/install/setup.bash
+    fi
+}
 source /home/ros/utils/recordings.bash
 alias no_gpu='__NV_PRIME_RENDER_OFFLOAD=0 __GLX_VENDOR_LIBRARY_NAME='
 

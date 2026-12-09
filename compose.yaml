@@ -32,6 +32,9 @@ services:
       - ./bags:/home/ros/bags
       - ./docker/utils:/home/ros/utils
       - ./calibration:/home/ros/calibration
+      # Experiments (docs/stack/experiments.md): manifests + adapters (tracked), sources and the overlay build
+      # (src/, .ws/: gitignored, kept on the host so restarts rebuild incrementally)
+      - ./experiments:/home/ros/experiments
       # DendROS global settings (defaults.yaml, the maintainer's host copy). A directory mount:
       # `dendros config` saves with an atomic rename, which a symlink or a file mount would not survive
       - ./docker/utils/dendROS:/home/ros/.config/dendROS
@@ -53,6 +56,10 @@ services:
       # `docker compose exec` sets TERM=xterm (8 colours) when the container has none, and the DendROS
       # TUI then fails to start (colour 172 > COLORS-1) and silently falls back to classic output
       - TERM=xterm-256color
+      # Experiments built at container start (comma-separated names of experiments/<name>/). Set it in .env or
+      # on the command line: JO_EXPERIMENTS=operator_follow docker compose up -d
+      - JO_EXPERIMENTS=${JO_EXPERIMENTS:-}
+      - JO_EXPERIMENTS_DIR=/home/ros/experiments
     group_add:
       - dialout
 

@@ -60,7 +60,10 @@ start, `docker/entrypoint.sh`:
 1. brings up `can0` at 500 kbit/s (if the adapter is there);
 2. makes the mounted output folders writable (`/saved_maps`, `bags`, `calibration`);
 3. `colcon build --symlink-install` of the three packages;
-4. sources them and `exec`s the command.
+4. sources them;
+5. builds the [experiments](experiments.md) listed in `$JO_EXPERIMENTS` into the overlay `experiments/.ws/`
+   (`jo_exp build`; a broken one is reported and skipped) and sources it;
+6. `exec`s the command.
 
 So launch files, configs, URDF and aliases change with a container **restart** (or a new shell for aliases).
 Only `docker/Dockerfile` and `docker/entrypoint.sh` need `docker compose build`.

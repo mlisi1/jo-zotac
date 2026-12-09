@@ -34,6 +34,20 @@ Defined in `docker/utils/utilities.sh`, `recordings.bash` and `save_map.bash`, l
 | `open_vslam [db]` | RTAB-Map database in databaseViewer |
 | `extract_videos <bag>` | one mp4 per camera stream |
 
+## Experiments
+
+| Command | Does |
+|---|---|
+| `jo_exp new <name>` | scaffold `experiments/<name>/` (manifest + adapter) |
+| `jo_exp check [<name>...]` | validate manifests |
+| `jo_exp sync [<name>...]` | clone / check out the pinned source |
+| `jo_exp build` | build `$JO_EXPERIMENTS` into the overlay (the entrypoint does it at start) |
+| `jo_exp list` | experiments and their state |
+| `jo_exp audit` | published topics that are not recorded |
+| `<any bringup alias> experiment:=a,b` | launch experiments with the stack |
+
+See [Experiments](../stack/experiments.md).
+
 ## Health and devices
 
 | Command | Does |

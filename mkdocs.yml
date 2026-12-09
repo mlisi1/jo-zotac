@@ -154,6 +154,7 @@ nav:
       - Navigation and missions: stack/navigation.md
       - Recording and maps: stack/recording.md
       - DendROS and Testudo: stack/tools.md
+      - Experiments: stack/experiments.md
   - Calibration:
       - calibration/index.md
       - Conventions: calibration/conventions.md

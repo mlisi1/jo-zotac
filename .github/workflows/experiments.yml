@@ -1,0 +1,35 @@
+name: Experiments
+
+# Validates every experiment manifest (experiments/<name>/experiment.yaml) on pushes and pull requests:
+# required fields, pinned ref, absolute topic names, DendROS colour/label clashes, adapter launch present.
+# Manifests only (--no-src): the sources are cloned on the robot. Handbook: docs/stack/experiments.md
+on:
+  push:
+    branches: [main, dev]
+    paths: ["experiments/**", "docker/utils/experiments/**", "docker/utils/recording/**", ".github/workflows/experiments.yml"]
+  pull_request:
+    paths: ["experiments/**", "docker/utils/experiments/**", "docker/utils/recording/**", ".github/workflows/experiments.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Manifests
+        run: python docker/utils/experiments/jo_exp.py check --all --no-src
+      - name: Adapter launch files compile
+        run: |
+          shopt -s nullglob
+          for f in experiments/*/launch/*.py; do python -m py_compile "$f"; done
+      - name: Recording profiles and not_recorded.yaml parse
+        run: python -c "import yaml,glob; [yaml.safe_load(open(f)) for f in glob.glob('docker/utils/recording/*.yaml')]"

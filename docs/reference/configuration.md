@@ -3,12 +3,14 @@
 | File | Configures |
 |---|---|
 | `compose.yaml` | container runtime: privileged, host network/IPC/PID, mounts, NVIDIA, DDS, `.env` |
-| `.env` (gitignored) | `NTRIP_USERNAME`, `NTRIP_PASSWORD`; optionally `CUDA_ARCHS` |
+| `.env` (gitignored) | `NTRIP_USERNAME`, `NTRIP_PASSWORD`; optionally `CUDA_ARCHS`, `JO_EXPERIMENTS` |
 | `docker/Dockerfile` | the image; pinned refs (`GLIM_ROS_REF`, `UGV_SDK_REF`, `BUNKER_ROS2_REF`, `TESTUDO_VERSION`, ...) |
-| `docker/entrypoint.sh` | CAN up, folder permissions, build of the mounted packages |
+| `docker/entrypoint.sh` | CAN up, folder permissions, build of the mounted packages and of the experiments |
 | `docker/utils/cyclonedds.xml` | DDS: multicast for discovery only |
 | `docker/utils/utilities.sh` | aliases |
-| `docker/utils/recording/*.yaml` | recording profiles (topics, storage, QoS overrides) |
+| `docker/utils/recording/*.yaml` | recording profiles (topics, storage, QoS overrides); `not_recorded.yaml`: topics left out on purpose |
+| `experiments/<name>/experiment.yaml` | an [experiment](../stack/experiments.md)'s manifest; `launch/jo.launch.py` its Jo adapter |
+| `docker/utils/experiments/jo_exp.py` | the experiments tool (build, check, recording merge, audit) |
 | `docker/utils/dendROS/defaults.yaml` | DendROS global settings (`~/.config/dendROS`) |
 | `jo_bringup/launch/jo_bringup.launch.py` | the bringup |
 | `jo_bringup/config/imu/xsens_mti_node.yaml` | Xsens driver (`enable_deviceConfig: false`, filter option, lever arm) |

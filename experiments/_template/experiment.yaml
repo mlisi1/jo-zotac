@@ -1,0 +1,33 @@
+# Experiment manifest. Every experiment needs one: without it, nothing is cloned, built or launched.
+# Fill EVERY field (`jo_exp check <name>` rejects TODOs). Handbook: docs/stack/experiments.md
+name: TODO_name                      # = the folder name (experiments/<name>/)
+description: "TODO what it does and what it is compared against"
+owner: "TODO who to ask about it"
+
+source:
+  repo: "TODO https URL (the robot has no git credentials)"
+  ref: "TODO commit or tag (pinned, a branch is rejected)"
+
+# Every ROS package in the repo that gets built. A package.xml found in the source but not listed here is an
+# error (list it, or put a COLCON_IGNORE file in its folder).
+packages:
+  - TODO_package
+
+# Jo adapter launch, relative to this folder: the nodes with Jo's topics, frames and parameters
+launch: launch/jo.launch.py
+
+# Executable AND node names (DendROS matches both; see jo_bringup/config/dendROS.yaml)
+nodes:
+  - TODO_node
+
+# EVERY topic the experiment publishes (absolute names, after remapping). They are added to record_all,
+# record_compressed and record_sensors automatically. `jo_exp audit` (started with experiment:=) warns about
+# any published topic that is not recorded.
+topics:
+  - /TODO/topic
+
+# Its DendROS log group. Colour: #RRGGBB, not a core-stack colour (no yellow/orange/gold, no plain red).
+dendros:
+  label: TODO                        # short badge, e.g. OPF
+  color: "#000000"
+  # highlight: []                    # optional, same format as jo_bringup/config/dendROS.yaml (INFO lines only)

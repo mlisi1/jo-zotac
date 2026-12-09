@@ -31,7 +31,11 @@ and [`llms-full.txt`](https://mlisi1.github.io/jo-zotac/llms-full.txt).
    rates. If you change one here, note the follow-up for jo_sim.
 7. **Never commit credentials** (`.env`, NTRIP). The NTRIP client also logs its password at connect (a known,
    deferred bug): a bag recorded from bringup start would contain it.
-8. **`pid: host`:** the container shares the host's process table. `pkill -f` inside the container also hits
+8. **New algorithms are experiments.** A node on trial (another SLAM, odometry, detector, ...) goes in
+   `experiments/<name>/` with a manifest, never straight into the image or jo_bringup. The manifest lists
+   **every** topic the experiment publishes: they are recorded by `record_all`, `record_compressed` and
+   `record_sensors`. No manifest, no build, no launch. See [Experiments](stack/experiments.md).
+9. **`pid: host`:** the container shares the host's process table. `pkill -f` inside the container also hits
    host processes. Kill by PID or process group.
 
 ## Git
@@ -68,6 +72,7 @@ and [`llms-full.txt`](https://mlisi1.github.io/jo-zotac/llms-full.txt).
 | the Bunker driver | the forks `mlisi1/ugv_sdk` and `mlisi1/bunker_ros2` (branch `dev`, pinned in the Dockerfile) |
 | log colours and groups | `jo_bringup/config/dendROS.yaml` |
 | topic-health thresholds | `jo_bringup/config/testudo.yaml` |
+| an algorithm on trial | `experiments/<name>/` (manifest + adapter), [Experiments](stack/experiments.md) |
 
 ## Testing without the robot
 
