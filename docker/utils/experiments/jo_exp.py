@@ -53,15 +53,15 @@ TAG = '[jo_exp]'
 
 
 def err(msg):
-    print(f'{RED}{TAG} ERROR:{RST} {msg}', file=sys.stderr)
+    print(f'{RED}{TAG} ERROR:{RST} {msg}', file=sys.stderr, flush=True)
 
 
 def warn(msg):
-    print(f'{YEL}{TAG} WARNING:{RST} {msg}', file=sys.stderr)
+    print(f'{YEL}{TAG} WARNING:{RST} {msg}', file=sys.stderr, flush=True)
 
 
 def info(msg):
-    print(f'{TAG} {msg}')
+    print(f'{TAG} {msg}', flush=True)
 
 
 # ----------------------------------------------------------------------------------------------- manifests
@@ -147,7 +147,7 @@ def validate(name, check_src=True):
         if dup:
             p.append(f'duplicate topics: {sorted(dup)}')
     # optional fields
-    for k in ('apt', 'best_effort', 'rosdep_skip'):
+    for k in ('apt', 'best_effort', 'rosdep_skip', 'depends', 'after'):
         if k in m and m[k] is not None and (not isinstance(m[k], list)
                                             or not all(isinstance(x, str) and x for x in m[k])):
             p.append(f'`{k}` must be a list of strings (or absent)')
@@ -158,6 +158,12 @@ def validate(name, check_src=True):
         bad = [t for t in (m.get('best_effort') or []) if t not in m['topics']]
         if bad:
             p.append(f'best_effort topics must also be in `topics`: {bad}')
+        for k in ('depends', 'after'):
+            for d in m.get(k) or []:
+                if d == name:
+                    p.append(f'`{k}`: an experiment cannot depend on itself')
+                elif not os.path.isfile(exp_path(d, 'experiment.yaml')):
+                    p.append(f'`{k}`: no experiment `{d}` (experiments/{d}/experiment.yaml)')
     if not os.path.isfile(exp_path(name, str(m['launch']))):
         p.append(f'launch file `{m["launch"]}` not found in experiments/{name}/')
     d = m['dendros']
@@ -405,10 +411,36 @@ def rosdep_problem(name, m):
             f'A false alarm: list its rosdep key in `rosdep_skip:`')
 
 
+def build_order(names):
+    """(ordered names, {name: problem}). An experiment comes after everything in its `depends:` (required: built
+    first, or it isn't built) and `after:` (only if that one is in $JO_EXPERIMENTS too). Otherwise the
+    $JO_EXPERIMENTS order is kept. Experiments in a dependency cycle get a problem."""
+    deps = {}
+    for n in names:
+        try:
+            m = load_manifest(n)
+            ds = [d for d in (m.get('depends') or []) + (m.get('after') or []) if isinstance(d, str)]
+        except Exception:
+            ds = []
+        deps[n] = [d for d in ds if d in names and d != n]
+    order, done, problems = [], set(), {}
+    while len(done) < len(names):
+        ready = [n for n in names if n not in done and all(d in done for d in deps[n])]
+        if not ready:
+            for n in names:
+                if n not in done:
+                    problems[n] = 'dependency cycle between ' + ', '.join(x for x in names if x not in done)
+                    order.append(n)
+            break
+        order.append(ready[0])
+        done.add(ready[0])
+    return order, problems
+
+
 def cmd_build(args):
     """Never fails the container: a broken experiment is reported and skipped, the robot still comes up."""
     os.makedirs(WS, exist_ok=True)
-    names = active_names()
+    names, order_problems = build_order(active_names())
     status = {}
     for n in names:
         st = status[n] = {'state': 'invalid', 'error': '', 'ref': '', 'head': '', 'dirty': False,
@@ -416,6 +448,21 @@ def cmd_build(args):
         if not os.path.isdir(exp_path(n)):
             st['error'] = f'experiments/{n}/ does not exist'
             err(f'{n}: {st["error"]}')
+            continue
+        if n in order_problems:
+            st['error'] = order_problems[n]
+            err(f'{n}: NOT built: {st["error"]}')
+            continue
+        try:
+            unmet = [d for d in (load_manifest(n).get('depends') or [])
+                     if isinstance(d, str) and (status.get(d) or {}).get('state') != 'built']
+        except Exception:
+            unmet = []
+        if unmet:
+            st['state'] = 'failed'
+            st['error'] = (f'depends on {", ".join(unmet)}, which is not built (add it to JO_EXPERIMENTS, '
+                           f'or see its own error)')
+            err(f'{n}: NOT built: {st["error"]}')
             continue
         probs = validate(n, check_src=False)   # nothing is cloned for an invalid manifest
         if not probs:
@@ -589,13 +636,21 @@ def audit_once(reported):
     ignore = not_recorded_patterns()
     missing = sorted(t for t in live_topics() - covered - reported
                      if not any(fnmatch.fnmatchcase(t, pat) for pat in ignore))
+    by_pub = {}   # one grouped warning per check: {publishers: [topics]}
     for t in missing:
         pubs = publishers(t)
         if not pubs:
             continue  # subscribers only: nothing to record
         reported.add(t)
-        warn(f'{t} is published (by {", ".join(pubs)}) but NOT RECORDED: add it to its experiment\'s '
-             f'manifest (topics:), to the recording profiles, or to recording/not_recorded.yaml with a reason')
+        by_pub.setdefault(', '.join(sorted(pubs)), []).append(t)
+    if by_pub:
+        n = sum(len(v) for v in by_pub.values())
+        lines = [f'{n} published topic{"s" if n > 1 else ""} NOT RECORDED. Add each to its experiment\'s manifest '
+                 f'(topics:), to the recording profiles, or to recording/not_recorded.yaml with a reason:']
+        for pubs, topics in sorted(by_pub.items()):
+            lines.append(f'    published by {pubs}:')
+            lines += [f'        {t}' for t in topics]
+        warn('\n'.join(lines))
     return missing
 
 

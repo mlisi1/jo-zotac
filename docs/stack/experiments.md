@@ -90,6 +90,8 @@ best_effort:                          # optional: heavy topics, recorded best ef
   - /person_detector/markers
 apt:                                  # optional: apt packages it needs, installed by the image build
   - ros-jazzy-vision-msgs
+depends: [tracker_msgs]               # optional: experiments built first; required (not built without them)
+after: [road_edges]                   # optional: built first if they are active too; used when present
 dendros:
   label: PDET
   color: "#E07AFF"
@@ -103,6 +105,7 @@ dendros:
 - `source.ref` is a branch name;
 - a topic name is not absolute, or is listed twice;
 - a `best_effort` topic is not in `topics`, or an `apt` entry is not a Debian package name;
+- a `depends`/`after` entry is not an experiment in `experiments/`;
 - the adapter launch file is missing;
 - the DendROS colour or label is a core-stack one, or another experiment's;
 - the cloned source holds a package that isn't listed (list it, or put a `COLCON_IGNORE` in its folder), or a
@@ -120,6 +123,18 @@ dendros:
 - Heavy topics (images, dense clouds, costmaps) also go into `best_effort:`. At record time they are added to
   the best-effort QoS overrides (`docker/utils/recording/qos_overrides.yaml`), so a slow recorder drops bag
   messages instead of throttling the publisher.
+
+### Experiments that build on each other
+
+An experiment can use another one's packages (its messages, a library). Each experiment is built on top of the
+ones built before it, so the order matters, and `jo_exp build` takes it from the manifests rather than from the
+order of `$JO_EXPERIMENTS`:
+
+- `depends: [other]`: **required**. `other` is built first; if it isn't in `$JO_EXPERIMENTS` or fails, this
+  experiment is not built (`failed`, with the reason).
+- `after: [other]`: **optional**. If `other` is active it is built first, so an optional `find_package` finds
+  it; if not, this experiment builds without it.
+- A dependency cycle fails every experiment in it.
 
 ### apt packages
 
@@ -172,7 +187,7 @@ with `python3 docker/utils/experiments/jo_exp.py`.
 | `jo_exp sync [<name>...]` | clone, or check out the pinned ref; leaves a source with local changes alone |
 | `jo_exp build` | what the entrypoint runs; `JO_EXPERIMENTS=a,b jo_exp build` builds another set without a restart |
 | `jo_exp list` | every experiment, its state (`built`, `failed`, `invalid`, `not built`) and the error |
-| `jo_exp audit` | published topics that no profile, manifest or `not_recorded.yaml` covers, with their publishers |
+| `jo_exp audit` | published topics that no profile, manifest or `not_recorded.yaml` covers: one warning per check, grouped by publisher |
 
 ## Developing on the robot
 

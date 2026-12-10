@@ -38,6 +38,11 @@ topics:
 #   - ros-jazzy-TODO
 # rosdep_skip: []                    # OPTIONAL: rosdep keys of package.xml that are a false alarm
 
+# OPTIONAL. Other experiments it builds on (e.g. their message packages): built first, whatever the order in
+# JO_EXPERIMENTS. depends: required (not built without them); after: optional (only if they're active too).
+# depends: []
+# after: []
+
 # Its DendROS log group. Colour: #RRGGBB, not a core-stack colour (no yellow/orange/gold, no plain red).
 dendros:
   label: TODO                        # short badge, e.g. OPF
