@@ -1,3 +1,11 @@
+# --- Stage exp_apt: the experiments' apt lists, read from their manifests (.dockerignore sends only the manifests).
+# Used by the experiments' apt layer near the end of the main stage.
+FROM osrf/ros:jazzy-desktop-full AS exp_apt
+COPY docker/utils/experiments/image_apt.py /image_apt.py
+COPY experiments /experiments
+RUN python3 /image_apt.py extract /experiments /apt_lists.yaml
+
+# --- Main stage (the image)
 FROM osrf/ros:jazzy-desktop-full
 
 ARG DISTRO=jazzy
@@ -185,13 +193,15 @@ RUN pip install --user --break-system-packages "textual>=6" \
  && source /opt/ros/jazzy/setup.bash \
  && colcon build --packages-select testudo
 
-# --- Experiments' apt packages (docs/stack/experiments.md): what algorithms on trial need from apt, listed in
-# their manifest's `apt:` (jo_exp refuses to build an experiment whose packages are missing). Late on purpose:
-# adding one rebuilds only the tail. Additions need the maintainer's OK; a promoted experiment moves its
-# packages to the main apt layer. ros-jazzy-nav2-mppi-controller: operator_follow's /follow Nav2 (and curb_test).
-RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
-    ros-jazzy-nav2-mppi-controller \
- && sudo rm -rf /var/lib/apt/lists/*
+# --- Experiments' apt packages (docs/stack/experiments.md): the `apt:` lists of experiments/*/experiment.yaml,
+# extracted by the exp_apt stage at the top (only the lists key this layer's cache: editing a manifest's topics
+# downloads nothing). Each experiment's packages are installed only if they install cleanly and upgrade or remove
+# nothing already in the image; otherwise they are skipped and the image still builds (reasons in
+# /opt/jo_experiments_apt.yaml, shown by jo_exp at container start). Approval = review of the manifest's apt: lines.
+COPY docker/utils/experiments/image_apt.py /tmp/image_apt.py
+COPY --from=exp_apt /apt_lists.yaml /tmp/jo_apt_lists.yaml
+RUN sudo python3 /tmp/image_apt.py install /tmp/jo_apt_lists.yaml /opt/jo_experiments_apt.yaml \
+ && sudo rm -f /tmp/jo_apt_lists.yaml /tmp/image_apt.py
 
 # --- Shell setup and entrypoint (last: they change without touching anything above)
 # ~/.config/dendROS is a volume (compose.yaml): create it as ros, or Docker makes ~/.config root-owned

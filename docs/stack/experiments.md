@@ -40,6 +40,8 @@ record_compressed test_my_algo                # its topics are recorded too
 ```mermaid
 flowchart LR
   M["experiments/NAME/experiment.yaml<br/>(tracked)"] -->|"entrypoint: jo_exp build"| S["src/ cloned at the pinned ref"]
+  M -->|"apt: (docker compose build)"| I["image: experiments' apt layer"]
+  I --> O
   S --> O["overlay experiments/.ws<br/>(on top of the image's workspace)"]
   M --> J["generated package jo_experiments<br/>DendROS groups, build status"]
   O --> L["experiment:=NAME<br/>includes launch/jo.launch.py"]
@@ -48,6 +50,8 @@ flowchart LR
   L --> A["jo_exp audit<br/>published but not recorded?"]
 ```
 
+- **Image build.** `docker compose build` installs the `apt:` packages of every manifest in `experiments/`, in
+  a layer near the end of the image (see [apt packages](#apt-packages)).
 - **Container start.** `docker/entrypoint.sh` runs `jo_exp build` for every name in `$JO_EXPERIMENTS`. For each
   one it validates the manifest, clones `source.repo` into `experiments/<name>/src/` (only if it isn't there yet),
   checks the packages against the manifest, and builds them with colcon into the overlay `experiments/.ws/`,
@@ -84,7 +88,7 @@ topics:                               # EVERY topic it publishes, absolute, afte
   - /person_detector/markers
 best_effort:                          # optional: heavy topics, recorded best effort (each also in topics)
   - /person_detector/markers
-apt:                                  # optional: apt packages it needs from the image (checked, never installed)
+apt:                                  # optional: apt packages it needs, installed by the image build
   - ros-jazzy-vision-msgs
 dendros:
   label: PDET
@@ -119,11 +123,30 @@ dendros:
 
 ### apt packages
 
-An experiment builds only against what the image already has. If it needs an apt package, list it in `apt:`.
-Packages are **never installed at container start** (no downloads on the robot's mobile data, and apt changes
-are the maintainer's decision): if one is missing, the experiment is marked `failed` with the package name, and
-the rest of the robot comes up as usual. To add one, put it in the **experiments apt layer** near the end of
-`docker/Dockerfile` (with the maintainer's OK) and rebuild the image; only the tail rebuilds.
+List the apt packages an experiment needs in `apt:`. You don't have to find them by hand: at container start,
+`jo_exp build` runs `rosdep check` on the source, and if a `package.xml` needs a system package the image lacks,
+the experiment is marked `failed` with the package names to add.
+
+- **They are installed when the image is built** (`docker compose build`), never at container start: no
+  downloads on the robot's mobile data at every start. The image build installs the `apt:` packages of **every**
+  manifest in `experiments/`, so switching `$JO_EXPERIMENTS` needs no rebuild.
+- **Only the tail rebuilds.** The packages go into one of the last layers of `docker/Dockerfile`. Its cache
+  depends only on the `apt:` lists (a build stage extracts them; `.dockerignore` sends only the manifests to the
+  build), so editing a manifest's topics downloads nothing.
+- **The core stack is protected.** Each experiment's packages are installed only if a dry run shows that they
+  install cleanly and upgrade or remove nothing already in the image (GLIM, Nav2 & co. keep their versions).
+  Otherwise they are skipped, the image still builds, and at container start the experiment is marked `failed`
+  with the reason (the build's report is `/opt/jo_experiments_apt.yaml`).
+- **Reviewing the `apt:` lines is the approval.** The commit that adds or changes an experiment shows them.
+- A `package.xml` dependency that rosdep reports wrongly (an optional one, or one built some other way) goes
+  into `rosdep_skip:` (rosdep keys). Keys rosdep can't resolve at all (packages built from source in the image,
+  other experiments) only print a warning.
+
+| At container start | Means | Do |
+|---|---|---|
+| `the package.xml files need system packages the image lacks: X` | `X` missing from `apt:` | add it to `apt:`, `docker compose build` |
+| `The image was built before the manifest listed them` | the image is older than the manifest | `docker compose build` |
+| `The image build skipped them: ...` | not installable, or would change the core stack | fix `apt:`; a conflict needs a sidecar (below) |
 
 ### The adapter (`launch/jo.launch.py`)
 
@@ -173,7 +196,7 @@ merge work the same way on bags.
 When an experiment becomes part of the stack, it leaves `experiments/`:
 
 - its source goes into the image (`docker/Dockerfile`, pinned) or a submodule;
-- its apt packages move from the experiments apt layer to the main one;
+- its apt packages move from its manifest to the main apt layer of `docker/Dockerfile`;
 - its launch goes into jo_bringup or jo_navigation;
 - its topics go into the recording profiles (with the `# Topics: N` header updated);
 - its DendROS group goes into `jo_bringup/config/dendROS.yaml`.

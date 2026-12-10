@@ -36,6 +36,8 @@ WS = os.path.join(EXP_DIR, '.ws')                  # build/, install/, log/, gen
 STATUS = os.path.join(WS, 'status.yaml')
 GEN_PKG = 'jo_experiments'                         # generated package: DendROS groups + the include launch
 TEMPLATE = '_template'
+# Written at image build by image_apt.py: which experiments' apt packages were installed, or why not
+IMAGE_APT_REPORT = os.environ.get('JO_EXPERIMENTS_APT_REPORT', '/opt/jo_experiments_apt.yaml')
 
 NAME_RE = re.compile(r'^[a-z][a-z0-9_]*$')
 TOPIC_RE = re.compile(r'^/[A-Za-z0-9_/~{}]+$')
@@ -145,7 +147,7 @@ def validate(name, check_src=True):
         if dup:
             p.append(f'duplicate topics: {sorted(dup)}')
     # optional fields
-    for k in ('apt', 'best_effort'):
+    for k in ('apt', 'best_effort', 'rosdep_skip'):
         if k in m and m[k] is not None and (not isinstance(m[k], list)
                                             or not all(isinstance(x, str) and x for x in m[k])):
             p.append(f'`{k}` must be a list of strings (or absent)')
@@ -348,6 +350,61 @@ def missing_apt(m):
     return out
 
 
+def image_apt_report():
+    try:
+        with open(IMAGE_APT_REPORT) as f:
+            return yaml.safe_load(f) or {}
+    except OSError:
+        return {}
+
+
+def apt_problem(name, m):
+    """Why the manifest's apt: packages are not in the image ('' if they are)."""
+    miss = missing_apt(m)
+    if not miss:
+        return ''
+    rep = image_apt_report().get(name) or {}
+    if rep.get('state') == 'skipped':
+        return (f'apt packages not in the image: {", ".join(miss)}. The image build skipped them: {rep["reason"]}. '
+                f'Fix `apt:` in experiments/{name}/experiment.yaml and rebuild the image (docker compose build)')
+    return (f'apt packages not in the image: {", ".join(miss)}. The image was built before the manifest listed '
+            f'them: rebuild it (docker compose build)')
+
+
+def rosdep_problem(name, m):
+    """System packages the source's package.xml files need and the image lacks ('' if none, or no rosdep).
+    Keys rosdep can't resolve (source-built packages, other experiments) only warn: colcon has the last word."""
+    if not shutil.which('rosdep'):
+        return ''
+    cmd = ['rosdep', 'check', '--from-paths', exp_path(name, 'src'), '--ignore-src',
+           '--rosdistro', os.environ.get('ROS_DISTRO', 'jazzy')]
+    for t in ('build', 'buildtool', 'build_export', 'exec'):
+        cmd += ['-t', t]
+    if m.get('rosdep_skip'):
+        cmd += ['--skip-keys', ' '.join(m['rosdep_skip'])]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except Exception as e:
+        warn(f'{name}: rosdep check did not run ({e})')
+        return ''
+    out = r.stdout + r.stderr
+    unresolved = sorted(set(re.findall(r'Cannot locate rosdep definition for \[([^\]]+)\]', out)))
+    if unresolved:
+        warn(f'{name}: rosdep cannot resolve {", ".join(unresolved)} (built from source? another experiment?): '
+             f'not checked')
+    missing = []
+    if 'have not been satisfied' in out or 'have not been satisified' in out:
+        for line in out.split('satisf', 1)[1].splitlines()[1:]:
+            parts = line.split()
+            if len(parts) == 2 and re.match(r'^[a-z]+$', parts[0]):
+                missing.append(parts[1] if parts[0] == 'apt' else f'{parts[1]} ({parts[0]})')
+    if not missing:
+        return ''
+    return (f'the package.xml files need system packages the image lacks: {", ".join(missing)}. Add them to '
+            f'`apt:` in experiments/{name}/experiment.yaml and rebuild the image (docker compose build). '
+            f'A false alarm: list its rosdep key in `rosdep_skip:`')
+
+
 def cmd_build(args):
     """Never fails the container: a broken experiment is reported and skipped, the robot still comes up."""
     os.makedirs(WS, exist_ok=True)
@@ -377,12 +434,11 @@ def cmd_build(args):
                 print(f'    - {x}', file=sys.stderr)
             continue
         m = load_manifest(n)
-        miss = missing_apt(m)
-        if miss:  # never installed at container start: apt changes go through the Dockerfile (maintainer's OK)
+        problem = apt_problem(n, m) or rosdep_problem(n, m)
+        if problem:  # never installed at container start: the image build installs the manifests' apt: lists
             st['state'] = 'failed'
-            st['error'] = (f'apt packages not in the image: {", ".join(miss)}. Add them to the experiments apt '
-                           f'layer of docker/Dockerfile (maintainer\'s OK) and rebuild the image')
-            err(f'{n}: NOT built: {st["error"]}')
+            st['error'] = problem
+            err(f'{n}: NOT built: {problem}')
             continue
         head, dirty = source_state(n, m)
         st.update(ref=str(m['source']['ref']), head=head or '', dirty=bool(dirty))

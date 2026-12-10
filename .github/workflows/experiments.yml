@@ -31,5 +31,10 @@ jobs:
         run: |
           shopt -s nullglob
           for f in experiments/*/launch/*.py; do python -m py_compile "$f"; done
+      - name: apt lists (what the image build installs)
+        run: |
+          python -m py_compile docker/utils/experiments/image_apt.py
+          python docker/utils/experiments/image_apt.py extract experiments /tmp/apt_lists.yaml
+          cat /tmp/apt_lists.yaml
       - name: Recording profiles and not_recorded.yaml parse
         run: python -c "import yaml,glob; [yaml.safe_load(open(f)) for f in glob.glob('docker/utils/recording/*.yaml')]"

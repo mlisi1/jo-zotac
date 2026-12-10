@@ -31,11 +31,12 @@ topics:
 # best_effort:
 #   - /TODO/points
 
-# OPTIONAL. apt packages it needs from the image. They are never installed at container start: an experiment
-# whose packages are missing is not built. Add them to the experiments apt layer of docker/Dockerfile
-# (maintainer's OK) and rebuild the image.
+# OPTIONAL. apt packages it needs (its package.xml dependencies that the image lacks: at container start,
+# `jo_exp build` names them). Installed by the image build (`docker compose build`), never at container start.
+# Reviewing these lines is the approval: list only what the experiment needs.
 # apt:
 #   - ros-jazzy-TODO
+# rosdep_skip: []                    # OPTIONAL: rosdep keys of package.xml that are a false alarm
 
 # Its DendROS log group. Colour: #RRGGBB, not a core-stack colour (no yellow/orange/gold, no plain red).
 dendros:

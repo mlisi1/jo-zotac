@@ -27,8 +27,9 @@ Any node or algorithm on trial (another SLAM, odometry, detector, planner, costm
 3. **Pin the source** (`source.ref`: a commit or tag, never a branch), and use an https URL.
 4. **Put Jo specifics in the adapter** `experiments/<name>/launch/jo.launch.py` (remaps, frames, parameters),
    not in the algorithm's repository.
-5. **apt packages go into `apt:`**, never into a `rosdep install` or `apt-get` in a launch file or script. A
-   missing one is added to the experiments apt layer of `docker/Dockerfile`, only with the maintainer's OK.
+5. **apt packages go into the manifest's `apt:`**, never into a `rosdep install` or `apt-get` in a launch file,
+   script or the Dockerfile. The image build installs them. List only what the experiment needs: `jo_exp build`
+   names the missing ones (rosdep). The maintainer approves them by reviewing those lines.
 6. **Never publish `odom → base_link` or `map → odom`** from an experiment: run a SLAM or odometry in shadow mode.
 7. **Check before committing:** `python3 docker/utils/experiments/jo_exp.py check <name>` must print OK. CI runs
    the same check.

@@ -1,0 +1,9 @@
+# Build context. BuildKit transfers only what the Dockerfile COPYs, but keep the big folders out explicitly.
+.git/
+bags/
+saved_maps/
+calibration/
+# experiments/: only the manifests reach the build (their apt: lists, docker/utils/experiments/image_apt.py);
+# never the clones (src/) or the overlay (.ws/)
+experiments/**
+!experiments/*/experiment.yaml

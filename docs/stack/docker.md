@@ -43,7 +43,8 @@ the first one that changed, so bumping a fork's ref rebuilds only the tail (minu
 8. Bunker (`ugv_sdk`, `bunker_ros2`)
 9. `glim_ros2`
 10. DendROS, Testudo
-11. experiments' apt packages (what [experiments](experiments.md) on trial need; maintainer's OK)
+11. experiments' apt packages (the `apt:` lists of the [experiment](experiments.md) manifests, extracted by the
+    `exp_apt` build stage)
 12. `.bashrc`, entrypoint
 
 Each `ARG` is declared right before the layer that uses it: BuildKit passes every declared `ARG` to all later
@@ -75,4 +76,5 @@ Only `docker/Dockerfile` and `docker/entrypoint.sh` need `docker compose build`.
 |---|---|
 | a launch file, config, URDF, `docker/utils` | `docker compose restart` (aliases: a new shell) |
 | a pinned ref (fork, Testudo) | `docker compose build && docker compose up -d` (tail only) |
+| an experiment's `apt:` list | `docker compose build && docker compose up -d` (tail only) |
 | apt packages, CUDA, `gtsam_points` | full rebuild, ~1–2 h, several GB |
