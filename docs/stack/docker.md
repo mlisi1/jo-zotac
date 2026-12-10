@@ -43,7 +43,8 @@ the first one that changed, so bumping a fork's ref rebuilds only the tail (minu
 8. Bunker (`ugv_sdk`, `bunker_ros2`)
 9. `glim_ros2`
 10. DendROS, Testudo
-11. `.bashrc`, entrypoint
+11. experiments' apt packages (what [experiments](experiments.md) on trial need; maintainer's OK)
+12. `.bashrc`, entrypoint
 
 Each `ARG` is declared right before the layer that uses it: BuildKit passes every declared `ARG` to all later
 `RUN`s, so a changed value rebuilds everything after its declaration and nothing before. RTAB-Map comes after the

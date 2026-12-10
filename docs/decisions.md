@@ -63,4 +63,5 @@ Why things are the way they are, one line each. Grouped by area.
 | The manifest is **enforced** (build, launch, CI), not just documented | a node nobody declared ends up in no bag; the manifest is the only way to get an experiment built |
 | Experiment topics go into **all three** profiles, plus an audit of unrecorded topics | nothing an experiment publishes is lost, whichever profile was started |
 | Experiment sources pinned (commit/tag), bags carry `<bag>.experiments.yaml` | a bag must say which code produced it |
+| Experiments' apt packages are declared and checked, never installed at start; they live in a late Dockerfile layer | no downloads on mobile data, apt stays the maintainer's call, adding one rebuilds only the tail |
 | A broken experiment never stops the container | the robot must come up even if a trial is broken; asking for it explicitly fails loudly |

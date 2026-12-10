@@ -82,6 +82,10 @@ nodes: [person_detector_node]         # executable and node names (DendROS)
 topics:                               # EVERY topic it publishes, absolute, after remapping
   - /person_detector/detections
   - /person_detector/markers
+best_effort:                          # optional: heavy topics, recorded best effort (each also in topics)
+  - /person_detector/markers
+apt:                                  # optional: apt packages it needs from the image (checked, never installed)
+  - ros-jazzy-vision-msgs
 dendros:
   label: PDET
   color: "#E07AFF"
@@ -94,6 +98,7 @@ dendros:
 - `name` is not the folder name;
 - `source.ref` is a branch name;
 - a topic name is not absolute, or is listed twice;
+- a `best_effort` topic is not in `topics`, or an `apt` entry is not a Debian package name;
 - the adapter launch file is missing;
 - the DendROS colour or label is a core-stack one, or another experiment's;
 - the cloned source holds a package that isn't listed (list it, or put a `COLCON_IGNORE` in its folder), or a
@@ -108,9 +113,17 @@ dendros:
   experiment is built. Nothing is lost if a bag is started with the "wrong" profile.
 - Debug and visualisation topics count too: if a topic is published, list it. A topic you really don't want in
   the bags goes into `docker/utils/recording/not_recorded.yaml`, with a reason.
-- Heavy topics (images, dense clouds) should also get a best-effort entry in
-  `docker/utils/recording/qos_overrides.yaml`, so a slow recorder drops bag messages instead of throttling the
-  publisher.
+- Heavy topics (images, dense clouds, costmaps) also go into `best_effort:`. At record time they are added to
+  the best-effort QoS overrides (`docker/utils/recording/qos_overrides.yaml`), so a slow recorder drops bag
+  messages instead of throttling the publisher.
+
+### apt packages
+
+An experiment builds only against what the image already has. If it needs an apt package, list it in `apt:`.
+Packages are **never installed at container start** (no downloads on the robot's mobile data, and apt changes
+are the maintainer's decision): if one is missing, the experiment is marked `failed` with the package name, and
+the rest of the robot comes up as usual. To add one, put it in the **experiments apt layer** near the end of
+`docker/Dockerfile` (with the maintainer's OK) and rebuild the image; only the tail rebuilds.
 
 ### The adapter (`launch/jo.launch.py`)
 
@@ -160,6 +173,7 @@ merge work the same way on bags.
 When an experiment becomes part of the stack, it leaves `experiments/`:
 
 - its source goes into the image (`docker/Dockerfile`, pinned) or a submodule;
+- its apt packages move from the experiments apt layer to the main one;
 - its launch goes into jo_bringup or jo_navigation;
 - its topics go into the recording profiles (with the `# Topics: N` header updated);
 - its DendROS group goes into `jo_bringup/config/dendROS.yaml`.
@@ -168,9 +182,8 @@ That is the maintainer's decision.
 
 ## Not covered yet
 
-- **Experiments that need other dependencies** (other GTSAM, CUDA or PCL versions, ML runtimes) or extra apt
-  packages. The overlay only builds against what is already in the image; apt changes need the maintainer. These
-  will run as sidecar containers (`FROM jo-zotac`, a Compose profile per experiment), designed with the first
+- **Experiments that need other dependencies** (other GTSAM, CUDA or PCL versions, ML runtimes). Plain apt
+  packages are covered (`apt:` above); anything that conflicts with the image is not. These will run as sidecar containers (`FROM jo-zotac`, a Compose profile per experiment), designed with the first
   such candidate.
 - **Swappable odometry slots** (feeding the EKF from an experiment instead of GLIM), designed with the first
   odometry candidate.

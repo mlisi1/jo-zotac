@@ -22,7 +22,8 @@ Any extra `--ros-args` can follow the name. Bags go to `bags/<YYYYmmdd_HHMMSS>_<
   added there, with the `# Topics: N` header updated.
 - **Experiments are added automatically.** `record_all`, `record_compressed` and `record_sensors` also record
   every topic listed in the manifest of each built [experiment](experiments.md), and they write
-  `<bag>.experiments.yaml` next to the bag (which commit of each experiment was built).
+  `<bag>.experiments.yaml` next to the bag (which commit of each experiment was built). Their `best_effort:`
+  topics join the QoS overrides.
 - **Unrecorded topics are reported.** Every `record_*` runs `jo_exp audit` once. It warns about each published
   topic that is in none of the three `record_*` profiles, no experiment manifest, and not in
   `docker/utils/recording/not_recorded.yaml` (topics left out on purpose, each with a reason).

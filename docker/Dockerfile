@@ -185,6 +185,14 @@ RUN pip install --user --break-system-packages "textual>=6" \
  && source /opt/ros/jazzy/setup.bash \
  && colcon build --packages-select testudo
 
+# --- Experiments' apt packages (docs/stack/experiments.md): what algorithms on trial need from apt, listed in
+# their manifest's `apt:` (jo_exp refuses to build an experiment whose packages are missing). Late on purpose:
+# adding one rebuilds only the tail. Additions need the maintainer's OK; a promoted experiment moves its
+# packages to the main apt layer. ros-jazzy-nav2-mppi-controller: operator_follow's /follow Nav2 (and curb_test).
+RUN sudo apt-get update && sudo apt-get install -y --no-install-recommends \
+    ros-jazzy-nav2-mppi-controller \
+ && sudo rm -rf /var/lib/apt/lists/*
+
 # --- Shell setup and entrypoint (last: they change without touching anything above)
 # ~/.config/dendROS is a volume (compose.yaml): create it as ros, or Docker makes ~/.config root-owned
 RUN mkdir -p ~/.config/dendROS \

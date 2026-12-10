@@ -10,3 +10,5 @@ topics:
     reason: heavy; rebuilt from rtabmap.db (export_vslam)
   - topic: /visodom/octomap_*
     reason: heavy; rebuilt from rtabmap.db
+  - topic: "*/bond"
+    reason: Nav2 lifecycle heartbeat (no content); the */transition_event topics are recorded

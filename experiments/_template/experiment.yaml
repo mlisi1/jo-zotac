@@ -26,6 +26,17 @@ nodes:
 topics:
   - /TODO/topic
 
+# OPTIONAL. Heavy topics (point clouds, images, costmaps): recorded best effort, so a slow recorder drops bag
+# messages instead of slowing the experiment down. Each must also be in `topics`.
+# best_effort:
+#   - /TODO/points
+
+# OPTIONAL. apt packages it needs from the image. They are never installed at container start: an experiment
+# whose packages are missing is not built. Add them to the experiments apt layer of docker/Dockerfile
+# (maintainer's OK) and rebuild the image.
+# apt:
+#   - ros-jazzy-TODO
+
 # Its DendROS log group. Colour: #RRGGBB, not a core-stack colour (no yellow/orange/gold, no plain red).
 dendros:
   label: TODO                        # short badge, e.g. OPF

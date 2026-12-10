@@ -40,6 +40,7 @@ TEMPLATE = '_template'
 NAME_RE = re.compile(r'^[a-z][a-z0-9_]*$')
 TOPIC_RE = re.compile(r'^/[A-Za-z0-9_/~{}]+$')
 HEX_RE = re.compile(r'^#[0-9A-Fa-f]{6}$')
+DEB_RE = re.compile(r'^[a-z0-9][a-z0-9+.-]+$')
 # Group colours of jo_bringup/config/dendROS.yaml: an experiment must not look like the core stack
 RESERVED_COLORS = {'#4FA3FF', '#FF6FB5', '#B48CFF', '#36D6C3', '#5BD65B', '#FFFFFF', '#8C8C8C'}
 RESERVED_LABELS = {'SENS', 'BASE', 'GLIM', 'LOC', 'NAV', 'MIS', 'SYS'}
@@ -143,6 +144,18 @@ def validate(name, check_src=True):
         dup = {t for t in m['topics'] if m['topics'].count(t) > 1}
         if dup:
             p.append(f'duplicate topics: {sorted(dup)}')
+    # optional fields
+    for k in ('apt', 'best_effort'):
+        if k in m and m[k] is not None and (not isinstance(m[k], list)
+                                            or not all(isinstance(x, str) and x for x in m[k])):
+            p.append(f'`{k}` must be a list of strings (or absent)')
+    if not p:
+        bad = [x for x in (m.get('apt') or []) if not DEB_RE.match(x)]
+        if bad:
+            p.append(f'apt: not Debian package names: {bad}')
+        bad = [t for t in (m.get('best_effort') or []) if t not in m['topics']]
+        if bad:
+            p.append(f'best_effort topics must also be in `topics`: {bad}')
     if not os.path.isfile(exp_path(name, str(m['launch']))):
         p.append(f'launch file `{m["launch"]}` not found in experiments/{name}/')
     d = m['dendros']
@@ -322,6 +335,19 @@ def colcon(base_paths, packages):
     return subprocess.run(['bash', '-c', cmd], cwd=WS).returncode
 
 
+def missing_apt(m):
+    """apt packages of the manifest that are not installed in this image ([] where dpkg is unavailable)."""
+    pkgs = m.get('apt') or []
+    if not pkgs or not shutil.which('dpkg-query'):
+        return []
+    out = []
+    for pkg in pkgs:
+        r = subprocess.run(['dpkg-query', '-W', '-f=${Status}', pkg], capture_output=True, text=True)
+        if r.returncode or 'install ok installed' not in r.stdout:
+            out.append(pkg)
+    return out
+
+
 def cmd_build(args):
     """Never fails the container: a broken experiment is reported and skipped, the robot still comes up."""
     os.makedirs(WS, exist_ok=True)
@@ -351,6 +377,13 @@ def cmd_build(args):
                 print(f'    - {x}', file=sys.stderr)
             continue
         m = load_manifest(n)
+        miss = missing_apt(m)
+        if miss:  # never installed at container start: apt changes go through the Dockerfile (maintainer's OK)
+            st['state'] = 'failed'
+            st['error'] = (f'apt packages not in the image: {", ".join(miss)}. Add them to the experiments apt '
+                           f'layer of docker/Dockerfile (maintainer\'s OK) and rebuild the image')
+            err(f'{n}: NOT built: {st["error"]}')
+            continue
         head, dirty = source_state(n, m)
         st.update(ref=str(m['source']['ref']), head=head or '', dirty=bool(dirty))
         if head and not head.startswith(st['ref']):
@@ -409,20 +442,45 @@ def profile_topics(profile):
     return p, p['/**']['ros__parameters']['record']['topics']
 
 
-def built_experiment_topics():
-    """{topic: experiment} of the experiments built in this container."""
+def built_experiment_topics(key='topics'):
+    """{topic: experiment} of the experiments built in this container (manifest field `key`)."""
     out = {}
     for n, st in read_status().items():
         if st.get('state') == 'built':
-            for t in load_manifest(n)['topics']:
+            for t in load_manifest(n).get(key) or []:
                 out.setdefault(t, n)
     return out
+
+
+# rosbag2 needs every field of a QoS override (same profile as recording/qos_overrides.yaml)
+BEST_EFFORT = {'history': 'keep_last', 'depth': 30, 'reliability': 'best_effort', 'durability': 'volatile',
+               'deadline': {'sec': 0, 'nsec': 0}, 'lifespan': {'sec': 0, 'nsec': 0},
+               'liveliness': 'system_default', 'liveliness_lease_duration': {'sec': 0, 'nsec': 0},
+               'avoid_ros_namespace_conventions': False}
 
 
 def cmd_record_params(args):
     p, topics = profile_topics(args.profile)
     extra = [t for t in built_experiment_topics() if t not in topics]
     p['/**']['ros__parameters']['record']['topics'] = topics + extra
+    # the experiments' heavy topics (best_effort:) join the profile's QoS overrides
+    be = built_experiment_topics('best_effort')
+    prm = p['/**']['ros__parameters']['record']
+    qpath = prm.get('qos_profile_overrides_path')
+    if be:
+        qos = {}
+        if qpath and not os.path.isfile(qpath):  # outside the container: the repo's copy
+            qpath = os.path.join(REC_DIR, os.path.basename(qpath))
+        if qpath and os.path.isfile(qpath):
+            with open(qpath) as f:
+                qos = yaml.safe_load(f) or {}
+        for t in be:
+            qos.setdefault(t, dict(BEST_EFFORT))
+        qout = os.path.splitext(args.out)[0] + '_qos.yaml'
+        with open(qout, 'w') as f:
+            f.write('# GENERATED by jo_exp.py: qos_overrides.yaml + the experiments\' best_effort topics.\n')
+            yaml.safe_dump(qos, f, sort_keys=False)
+        prm['qos_profile_overrides_path'] = qout
     with open(args.out, 'w') as f:
         f.write(f'# GENERATED by jo_exp.py: {args.profile}.yaml + the topics of the built experiments.\n'
                 f'# Topics: {len(topics) + len(extra)} ({len(topics)} + {len(extra)} from experiments)\n')

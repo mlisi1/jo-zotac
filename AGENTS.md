@@ -22,14 +22,17 @@ Any node or algorithm on trial (another SLAM, odometry, detector, planner, costm
 2. **`topics:` lists every topic the experiment publishes**, with its final name after remapping, debug and
    visualisation topics included. They are recorded by `record_all`, `record_compressed` and `record_sensors`.
    A topic that must not be recorded goes into `docker/utils/recording/not_recorded.yaml`, with a reason.
-   When you add a publisher to an experiment, add its topic to the manifest in the same commit.
+   When you add a publisher to an experiment, add its topic to the manifest in the same commit. Heavy topics
+   (clouds, images, costmaps) also go into `best_effort:`.
 3. **Pin the source** (`source.ref`: a commit or tag, never a branch), and use an https URL.
 4. **Put Jo specifics in the adapter** `experiments/<name>/launch/jo.launch.py` (remaps, frames, parameters),
    not in the algorithm's repository.
-5. **Never publish `odom → base_link` or `map → odom`** from an experiment: run a SLAM or odometry in shadow mode.
-6. **Check before committing:** `python3 docker/utils/experiments/jo_exp.py check <name>` must print OK. CI runs
+5. **apt packages go into `apt:`**, never into a `rosdep install` or `apt-get` in a launch file or script. A
+   missing one is added to the experiments apt layer of `docker/Dockerfile`, only with the maintainer's OK.
+6. **Never publish `odom → base_link` or `map → odom`** from an experiment: run a SLAM or odometry in shadow mode.
+7. **Check before committing:** `python3 docker/utils/experiments/jo_exp.py check <name>` must print OK. CI runs
    the same check.
-7. **Promoting an experiment** into the core stack is the maintainer's decision.
+8. **Promoting an experiment** into the core stack is the maintainer's decision.
 
 ## Building and testing
 
