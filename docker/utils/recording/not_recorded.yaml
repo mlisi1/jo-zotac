@@ -12,3 +12,5 @@ topics:
     reason: heavy; rebuilt from rtabmap.db
   - topic: "*/bond"
     reason: Nav2 lifecycle heartbeat (no content); the */transition_event topics are recorded
+  - topic: /events/write_split
+    reason: the recorder's own bag-split event (published by rosbag2 while recording)
