@@ -1,0 +1,84 @@
+# curb_test (mlisi1/curb_test): road-edge perception from the two D456 depth cameras (elevation grid, traversability,
+# texture cue, tracked left/right road edges) and edge_guard, a last-protective-layer check of the velocity command.
+# DRY RUN: the guard publishes its checked command on /curb_test/cmd_vel (Twist), which nothing on Jo listens to.
+# Topics measured on replays through the adapter's launch (Navacchio 2026-11-30 bag, CycloneDDS with Jo's config,
+# 2026-12-11), costmap:=true included. Repo private: on the robot, clone it by hand into experiments/curb_test/src
+# (git checkout <ref>).
+name: curb_test
+description: >-
+  Road-edge-aware perception (no ML) from the front and back D456 depth: rolling elevation grid,
+  traversability (curb steps, drop-offs, roughness, colour texture), Kalman-tracked left/right road
+  edges, and edge_guard checking the driver's command against them; optional standalone road costmap
+  /curb_test/curb_costmap (curb_costmap:=true). Compared against the operator's driven path and the
+  core Nav2 costmaps. Dry run: the guard's output is /curb_test/cmd_vel, never /cmd_vel. The guard
+  reads /cmd_vel, which carries commands only while Nav2 or teleop drives: under RC the base gets no
+  /cmd_vel, so the guard sees nothing during manual drives (the maps and edges still run). Inputs:
+  the unaligned depth's RVL compressedDepth of both cameras (10 Hz cap), raw front colour, /imu/data
+  (roll/pitch only), /odometry/filtered (local) or /odometry/local (GPS), /velodyne_points, TF.
+  TF published: only odom -> road_map (the grid's frame, child of odom). Camera mounts, the IMU
+  rotation and the ground height come from TF; the URDF's camera pitch is off (front ~3.5 deg up,
+  back ~0.8 deg; ground ~3 cm above base_footprint), so the grid drifts in height until it is fixed.
+owner: Michele (curb_test session)
+source:
+  repo: https://github.com/mlisi1/curb_test.git
+  ref: 486f438
+packages:
+- road_edge_msgs
+- road_edge_perception
+- road_edge_guard
+- nav2_road_layers
+- road_nav_eval
+launch: launch/jo.launch.py
+nodes:
+- elevation_grid_node
+- elevation_grid
+- traversability_node
+- traversability
+- edge_tracker_node
+- edge_tracker
+- texture_node
+- texture
+- edge_guard_node
+- edge_guard
+- nav2_costmap_2d
+- curb_costmap
+topics:
+- /curb_test/cmd_vel
+- /curb_test/edge_guard/speed_limit
+- /curb_test/edge_guard/status
+- /curb_test/edge_guard/warning
+- /curb_test/edge_tracker/edges
+- /curb_test/edge_tracker/markers
+- /curb_test/edge_tracker/openings
+- /curb_test/elevation_grid/attitude_bias
+- /curb_test/elevation_grid/cloud
+- /curb_test/elevation_grid/elevation_rel
+- /curb_test/elevation_grid/grid
+- /curb_test/elevation_grid/robot_pose
+- /curb_test/texture/grid
+- /curb_test/traversability/grid
+- /curb_test/traversability/occupancy
+- /curb_test/curb_costmap/costmap
+- /curb_test/curb_costmap/costmap_raw
+- /curb_test/curb_costmap/costmap_raw_updates
+- /curb_test/curb_costmap/costmap_updates
+- /curb_test/curb_costmap/curb_costmap/transition_event
+- /curb_test/curb_costmap/obstacles
+- /curb_test/curb_costmap/obstacles_raw
+- /curb_test/curb_costmap/obstacles_raw_updates
+- /curb_test/curb_costmap/obstacles_updates
+- /curb_test/curb_costmap/published_footprint
+best_effort:
+- /curb_test/elevation_grid/cloud
+- /curb_test/elevation_grid/grid
+- /curb_test/elevation_grid/elevation_rel
+- /curb_test/traversability/grid
+- /curb_test/traversability/occupancy
+- /curb_test/texture/grid
+- /curb_test/curb_costmap/costmap
+- /curb_test/curb_costmap/costmap_raw
+- /curb_test/curb_costmap/obstacles
+- /curb_test/curb_costmap/obstacles_raw
+dendros:
+  label: CURB
+  color: '#7A8CFF'
