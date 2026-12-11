@@ -34,7 +34,16 @@ and [`llms-full.txt`](https://mlisi1.github.io/jo-zotac/llms-full.txt).
 8. **New algorithms are experiments.** A node on trial (another SLAM, odometry, detector, ...) goes in
    `experiments/<name>/` with a manifest, never straight into the image or jo_bringup. The manifest lists
    **every** topic the experiment publishes: they are recorded by `record_all`, `record_compressed` and
-   `record_sensors`. No manifest, no build, no launch. See [Experiments](stack/experiments.md).
+   `record_sensors`. No manifest, no build, no launch. See [Experiments](stack/experiments.md); the full rule
+   list is in `AGENTS.md` at the repository root. In short:
+    - **Dry run by default:** velocity commands on the experiment's own topic, never on `/cmd_vel`; no
+      `odom → base_link` or `map → odom` (shadow mode). Driving the robot or owning a core transform is the
+      maintainer's decision: an adapter launch argument, off by default, and the core publisher not launched
+      alongside.
+    - **Its own namespace** when it runs next to the core stack (no second `/local_costmap`, `planner_server`,
+      ...); a core component it replaces is not launched.
+    - **Best-effort, uncompressed subscriptions** to heavy sensor topics (never make the camera driver encode
+      for it); sensor mounts from TF, Jo-specific values in the adapter.
 9. **`pid: host`:** the container shares the host's process table. `pkill -f` inside the container also hits
    host processes. Kill by PID or process group.
 
