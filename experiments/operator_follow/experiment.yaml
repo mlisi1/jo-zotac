@@ -11,7 +11,7 @@ description: hi-vis operator detection (VLP-16 reflectivity, colour, depth), tra
 owner: Michele (operator_follow session)
 source:
   repo: https://github.com/mlisi1/operator_follow.git
-  ref: 660cd8f
+  ref: 5d4c683
 packages:
 - operator_follow_msgs
 - reflective_cluster_detector
