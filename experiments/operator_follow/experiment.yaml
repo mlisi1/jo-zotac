@@ -1,0 +1,98 @@
+# operator_follow (mlisi1/operator_follow): hi-vis operator detection, tracking and following with its own Nav2 in
+# /follow. DRY RUN: /follow/cmd_vel_gated is not wired to the base. Topics measured on a test launch (2026-12-09/10).
+# Repo still private: on the robot, clone it by hand into experiments/operator_follow/src (git checkout <ref>).
+# Optional curb_test: follow_goal_updater uses curb_test's road_edge_msgs if built first. When curb_test has a manifest,
+# add `after: [curb_test]` (build log: "road_edge_msgs found: corridor goals enabled"); until then "road_edge_msgs not
+# found ... straight-line goals only" is expected.
+name: operator_follow
+description: hi-vis operator detection (VLP-16 reflectivity, colour, depth), tracking
+  and following with its own Nav2 in /follow; dry run (/follow/cmd_vel_gated is not
+  wired to the base)
+owner: Michele (operator_follow session)
+source:
+  repo: https://github.com/mlisi1/operator_follow.git
+  ref: 660cd8f
+packages:
+- operator_follow_msgs
+- reflective_cluster_detector
+- hivis_color_detector
+- depth_person_detector
+- follow_goal_updater
+- operator_tracker
+launch: launch/jo.launch.py
+nodes:
+- reflective_cluster_detector_node
+- reflective_cluster_detector
+- hivis_color_detector_node
+- hivis_color_detector
+- depth_person_detector_node
+- front_depth
+- back_depth
+- operator_tracker_node
+- operator_tracker
+- follow_goal_updater_node
+- follow_goal_updater
+- follow_nav_starter.py
+- follow_nav_starter
+- lifecycle_manager_follow
+topics:
+- /back_depth/candidates
+- /back_depth/colors
+- /back_depth/obstacles
+- /follow/behavior_tree_log
+- /follow/bt_navigator/transition_event
+- /follow/cmd_vel_gated
+- /follow/cmd_vel_in
+- /follow/controller_server/transition_event
+- /follow/follow_goal_updater/markers
+- /follow/follow_goal_updater/status
+- /follow/global_costmap/costmap
+- /follow/global_costmap/costmap_raw
+- /follow/global_costmap/costmap_raw_updates
+- /follow/global_costmap/costmap_updates
+- /follow/global_costmap/global_costmap/transition_event
+- /follow/global_costmap/obstacles
+- /follow/global_costmap/obstacles_raw
+- /follow/global_costmap/obstacles_raw_updates
+- /follow/global_costmap/obstacles_updates
+- /follow/global_costmap/published_footprint
+- /follow/goal_update
+- /follow/local_costmap/costmap
+- /follow/local_costmap/costmap_raw
+- /follow/local_costmap/costmap_raw_updates
+- /follow/local_costmap/costmap_updates
+- /follow/local_costmap/local_costmap/transition_event
+- /follow/local_costmap/obstacles
+- /follow/local_costmap/obstacles_raw
+- /follow/local_costmap/obstacles_raw_updates
+- /follow/local_costmap/obstacles_updates
+- /follow/local_costmap/published_footprint
+- /follow/optimal_trajectory
+- /follow/plan
+- /follow/planner_server/transition_event
+- /follow/speed_limit
+- /follow/transformed_global_plan
+- /front_depth/candidates
+- /front_depth/colors
+- /front_depth/obstacles
+- /hivis_color_detector/colors
+- /operator_tracker/markers
+- /operator_tracker/operator_pose
+- /operator_tracker/operator_velocity
+- /operator_tracker/people
+- /operator_tracker/state
+- /reflective_cluster_detector/candidates
+- /reflective_cluster_detector/markers
+- /follow/trajectories
+best_effort:
+- /front_depth/obstacles
+- /back_depth/obstacles
+- /follow/global_costmap/costmap
+- /follow/global_costmap/costmap_raw
+- /follow/local_costmap/costmap
+- /follow/local_costmap/costmap_raw
+apt:
+- ros-jazzy-nav2-mppi-controller
+dendros:
+  label: OPF
+  color: '#E07AFF'
