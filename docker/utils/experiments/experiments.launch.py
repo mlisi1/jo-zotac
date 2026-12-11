@@ -3,6 +3,7 @@
 #
 # Refuses to start (whole launch aborts) an experiment that is unknown, not in $JO_EXPERIMENTS, has an invalid
 # manifest or failed to build: asking for an experiment and silently not getting it is worse than not starting.
+# Each experiment's include is scoped (its launch arguments don't reach the others).
 # Also starts `jo_exp audit`: from 30 s after start, every 60 s, it warns about published topics that no
 # recording profile or manifest covers. Handbook: docs/stack/experiments.md
 import os
@@ -11,7 +12,7 @@ import re
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, IncludeLaunchDescription, LogInfo, OpaqueFunction
+from launch.actions import ExecuteProcess, GroupAction, IncludeLaunchDescription, LogInfo, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
@@ -39,7 +40,11 @@ def _include(context, *args, **kwargs):
         src = f"{st['head'][:8]}{' +local changes' if st['dirty'] else ''}"
         actions += [
             LogInfo(msg=f"[jo_exp] experiment {n} ({src}): {m['launch']}"),
-            IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(st['dir'], m['launch']))),
+            # Scoped: an experiment sees the bringup's launch configurations, but what its adapter sets (the
+            # launch_arguments of its includes: odom_topic, lidar_topic, ...) stays inside it. Unscoped, the
+            # values leaked into the experiments included after it (tested 2026-12-11).
+            GroupAction(scoped=True, actions=[
+                IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(st['dir'], m['launch'])))]),
         ]
     actions.append(ExecuteProcess(
         cmd=['python3', meta['tool'], 'audit', '--watch', '30'],

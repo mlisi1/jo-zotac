@@ -64,7 +64,8 @@ flowchart LR
   what changed.
 - **Launch.** `experiment:=a,b` on the bringup (or any alias) includes each experiment's **adapter**
   `experiments/<name>/launch/jo.launch.py`. Every bringup argument is visible inside it (`use_sim_time`,
-  `front_cam`, ...). It also starts `jo_exp audit`.
+  `front_cam`, ...). Each adapter is included in its own scope: the launch arguments it sets stay inside it and
+  never reach another experiment. It also starts `jo_exp audit`.
 - **Logs.** Each experiment gets its own DendROS group, built from the `dendros:` section of its manifest.
   jo_bringup names `jo_experiments` literally, which is how DendROS finds and merges that config.
 - **Recording.** `record_all`, `record_compressed` and `record_sensors` record their profile **plus every topic
@@ -168,6 +169,11 @@ the experiment is marked `failed` with the package names to add.
 Keep the algorithm's own repository generic. Everything specific to Jo goes in the adapter: remaps to Jo's
 topics, frame ids (see [Topics and frames](../reference/topics-frames.md)), parameters, and `use_sim_time`.
 The template shows the pattern.
+
+A launch argument given on the bringup's command line (`costmap:=true`) reaches **every** included launch that
+declares it, inside every experiment. So the adapter passes **every** argument of the algorithm's launch
+explicitly (its Jo value or its default), and the ones it lets the command line override get names that are
+clearly its own (`curb_costmap:=`, mapped to `costmap`), or two experiments running together will both react.
 
 !!! warning "TF ownership"
     The EKF owns `odom → base_link`. GLIM (local mode) or the map EKF (GPS mode) owns `map → odom`. An
