@@ -1,11 +1,16 @@
 # Jo adapter for operator_follow (mlisi1/operator_follow): includes operator_tracker's live.launch.py with Jo's topics.
-# DRY RUN by design: its only velocity output is /follow/cmd_vel_gated (TwistStamped), which nothing on Jo listens to.
+# DRY RUN by default: its only velocity output is /follow/cmd_vel_gated (TwistStamped), which nothing on Jo listens to.
+# operator_follow_drive:=true (the maintainer's decision, 2026-12-14; AGENTS.md rule 10) sends the gated command to the
+# base instead: cmd_vel_out:=/cmd_vel as geometry_msgs/Twist. The gate (operator_follow 02e362f) then publishes zero at
+# 20 Hz whenever it isn't FOLLOWING, so it must be the only /cmd_vel publisher: the launch refuses core Nav2
+# (navigation:=true / navigation_gps:=true) and jo_operator_drive:=true; don't run heading_align, demo_circle or teleop
+# with it. Not covered: a crash of the gate node (the Bunker driver has no command timeout): SWB down to RC is the kill.
 # Needs operator_follow with live.launch.py's color_format argument (raw colour input, 2026-12-11).
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, OpaqueFunction
+from launch.actions import IncludeLaunchDescription, LogInfo, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 # Every live.launch.py argument, with Jo's value (docs/reference/topics-frames.md). Colour: Jo publishes only raw
@@ -35,6 +40,10 @@ JO = {
     'rc_topic': '/bunker_rc_state',
     'rc_status_topic': '/bunker_status',
 }
+# The velocity output: set only by operator_follow_drive, never overridable on its own (so the checks below can't be
+# bypassed with operator_follow_cmd_vel_out:=/cmd_vel).
+DRY_RUN_OUT = {'cmd_vel_out': 'cmd_vel_gated', 'cmd_vel_out_stamped': 'true'}   # -> /follow/cmd_vel_gated
+DRIVE_OUT = {'cmd_vel_out': '/cmd_vel', 'cmd_vel_out_stamped': 'false'}          # Jo's base: Twist on /cmd_vel
 # Every live.launch.py argument is passed explicitly (JO above, plus wheel_odom_topic and use_sim_time below), so no
 # generic bringup argument (mode:=, profile:=, speed_max:=, odom_topic:=, ...) reaches live.launch.py.
 # Command-line overrides carry the operator_follow_ prefix (operator_follow_speed_max:=0.3,
@@ -55,8 +64,18 @@ def _include(context, *args, **kwargs):
     for k in OVERRIDABLE:
         if PREFIX + k in cfg:
             a[k] = cfg[PREFIX + k]
+    drive = on(PREFIX + 'drive')
+    actions = []
+    if drive:
+        clash = [k for k in ('navigation', 'navigation_gps', 'jo_operator_drive') if on(k)]
+        if clash:
+            raise RuntimeError(f"operator_follow_drive:=true with {', '.join(k + ':=true' for k in clash)}: two "
+                               "publishers on /cmd_vel. Drive with core Nav2 and jo_operator's drive mode off.")
+        actions.append(LogInfo(msg='[operator_follow] DRIVE: the gated command goes to the base on /cmd_vel (Twist). '
+                                   'Keep the RC in hand: SWB down to RC stops it.'))
+    a.update(DRIVE_OUT if drive else DRY_RUN_OUT)
     live = os.path.join(get_package_share_directory('operator_tracker'), 'launch', 'live.launch.py')
-    return [IncludeLaunchDescription(PythonLaunchDescriptionSource(live), launch_arguments=a.items())]
+    return actions + [IncludeLaunchDescription(PythonLaunchDescriptionSource(live), launch_arguments=a.items())]
 
 
 def generate_launch_description():

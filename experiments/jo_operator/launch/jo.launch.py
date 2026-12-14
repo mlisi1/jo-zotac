@@ -3,7 +3,7 @@
 # where nothing listens, and the app refuses to arm. jo_operator_drive:=true (the maintainer's decision) wires them to
 # the core GPS Nav2; core Nav2 stays launched (jo_operator is its client, not a replacement).
 # Only arguments prefixed jo_operator_ are read from the command line (rule 6):
-#   jo_operator_drive:=true          drive the robot through the core Nav2
+#   jo_operator_drive:=true          drive the robot through the core Nav2 (refused together with operator_follow_drive)
 #   jo_operator_params:=<file>       the app's parameter file (default: the package's config/operator.yaml)
 #   jo_operator_host:=<ip>           interface to listen on (default 0.0.0.0, every interface)
 #   jo_operator_port:=<port>         default 8080
@@ -40,6 +40,12 @@ def _node(context, *args, **kwargs):
     cfg = context.launch_configurations
     on = lambda k: cfg.get(k, 'false').lower() in ('true', '1')
     drive = on(PREFIX + 'drive')
+    # Drive interlock: one motion owner. operator_follow in drive mode publishes /cmd_vel itself (a steady zero at
+    # 20 Hz while not following); its launch refuses jo_operator_drive:=true, and this one refuses the reverse, so
+    # the pair is caught whichever adapter is included first.
+    if drive and on('operator_follow_drive'):
+        raise RuntimeError('jo_operator_drive:=true with operator_follow_drive:=true: two publishers on /cmd_vel '
+                           '(two motion owners). Drive with one experiment at a time.')
     a = {k: cfg.get(PREFIX + k, v) for k, v in JO.items()}
     params_file = cfg.get(PREFIX + 'params') or os.path.join(
         get_package_share_directory('jo_operator'), 'config', 'operator.yaml')

@@ -6,15 +6,16 @@
 # found ... straight-line goals only" is expected.
 name: operator_follow
 description: hi-vis operator detection (VLP-16 reflectivity, colour, depth), tracking
-  and following with its own Nav2 in /follow; dry run (/follow/cmd_vel_gated is not
-  wired to the base). Optional RC lock (operator_follow_rc_lock:=true, off by default).
+  and following with its own Nav2 in /follow; dry run by default (/follow/cmd_vel_gated
+  goes nowhere). operator_follow_drive:=true drives the base (Twist on /cmd_vel, zero
+  whenever not following); refused with core Nav2 or jo_operator's drive mode on. Optional RC lock (operator_follow_rc_lock:=true, off by default).
   SWD down calls /operator_tracker/lock, up calls release (rc_lock_trigger reads
   /bunker_rc_state and /bunker_status). The SWD flip also confirms the RC to the base's
   safe mode, so it enables /cmd_vel to the base.
 owner: Michele (operator_follow session)
 source:
   repo: https://github.com/mlisi1/operator_follow.git
-  ref: a9bc48e
+  ref: 02e362f
 packages:
 - operator_follow_msgs
 - reflective_cluster_detector
