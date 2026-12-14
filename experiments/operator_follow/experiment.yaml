@@ -1,14 +1,16 @@
 # operator_follow (mlisi1/operator_follow): hi-vis operator detection, tracking and following with its own Nav2 in
-# /follow. DRY RUN: /follow/cmd_vel_gated is not wired to the base. Topics measured on a test launch (2026-12-09/10).
+# /follow. Drives the base by default (Twist on /cmd_vel); operator_follow_drive:=false is a dry run.
+# Topics measured on a test launch (2026-12-09/10).
 # Repo still private: on the robot, clone it by hand into experiments/operator_follow/src (git checkout <ref>).
 # Optional curb_test: follow_goal_updater uses curb_test's road_edge_msgs if built first. When curb_test has a manifest,
 # add `after: [curb_test]` (build log: "road_edge_msgs found: corridor goals enabled"); until then "road_edge_msgs not
 # found ... straight-line goals only" is expected.
 name: operator_follow
 description: hi-vis operator detection (VLP-16 reflectivity, colour, depth), tracking
-  and following with its own Nav2 in /follow; dry run by default (/follow/cmd_vel_gated
-  goes nowhere). operator_follow_drive:=true drives the base (Twist on /cmd_vel, zero
-  whenever not following); refused with core Nav2 or jo_operator's drive mode on. Optional RC lock (operator_follow_rc_lock:=true, off by default).
+  and following with its own Nav2 in /follow; drives the base (Twist on /cmd_vel, zero
+  whenever not following); refused with core Nav2 or a driving jo_operator.
+  operator_follow_drive:=false is a dry run (/follow/cmd_vel_gated goes nowhere).
+  Optional RC lock (operator_follow_rc_lock:=true, off by default).
   SWD down calls /operator_tracker/lock, up calls release (rc_lock_trigger reads
   /bunker_rc_state and /bunker_status). The SWD flip also confirms the RC to the base's
   safe mode, so it enables /cmd_vel to the base.

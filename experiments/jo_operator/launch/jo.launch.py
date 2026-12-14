@@ -1,9 +1,10 @@
 # Jo adapter for jo_operator (gdl-res/jo_remote_control_app): the operator web app on port 8080.
-# DRY RUN by default (AGENTS.md rule 10): the Nav2 action clients, /cmd_vel and /speed_limit go under /jo_operator/,
-# where nothing listens, and the app refuses to arm. jo_operator_drive:=true (the maintainer's decision) wires them to
-# the core GPS Nav2; core Nav2 stays launched (jo_operator is its client, not a replacement).
+# DRIVES by default (maintainer, 2026-12-14; AGENTS.md rule 10): goals to the core GPS Nav2, /cmd_vel and
+# /speed_limit; core Nav2 stays launched (jo_operator is its client, not a replacement). jo_operator_drive:=false is a
+# dry run: they go under /jo_operator/, where nothing listens, and the app refuses to arm.
 # Only arguments prefixed jo_operator_ are read from the command line (rule 6):
-#   jo_operator_drive:=true          drive the robot through the core Nav2 (refused together with operator_follow_drive)
+#   jo_operator_drive:=false         dry run (default true: drive through the core Nav2; refused next to a driving
+#                                    operator_follow)
 #   jo_operator_params:=<file>       the app's parameter file (default: the package's config/operator.yaml)
 #   jo_operator_host:=<ip>           interface to listen on (default 0.0.0.0, every interface)
 #   jo_operator_port:=<port>         default 8080
@@ -11,6 +12,7 @@
 #   jo_operator_log_dir:=<dir>       the app's log (jo_operator.log: errors of the app and of the browsers, events,
 #                                    SAFE_STOP reasons); default /home/ros/bags/jo_operator_logs (on the host: bags/)
 import os
+import re
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -38,14 +40,15 @@ DRY = {k: '/jo_operator/' + v.lstrip('/') for k, v in CORE.items()}  # dry run: 
 
 def _node(context, *args, **kwargs):
     cfg = context.launch_configurations
-    on = lambda k: cfg.get(k, 'false').lower() in ('true', '1')
-    drive = on(PREFIX + 'drive')
-    # Drive interlock: one motion owner. operator_follow in drive mode publishes /cmd_vel itself (a steady zero at
-    # 20 Hz while not following); its launch refuses jo_operator_drive:=true, and this one refuses the reverse, so
-    # the pair is caught whichever adapter is included first.
-    if drive and on('operator_follow_drive'):
-        raise RuntimeError('jo_operator_drive:=true with operator_follow_drive:=true: two publishers on /cmd_vel '
-                           '(two motion owners). Drive with one experiment at a time.')
+    on = lambda k, default='false': cfg.get(k, default).lower() in ('true', '1')
+    drive = on(PREFIX + 'drive', 'true')
+    # Drive interlock: one motion owner. A driving operator_follow publishes /cmd_vel itself (a steady zero at 20 Hz
+    # while not following); its launch refuses a driving jo_operator, and this one refuses the reverse, so the pair
+    # is caught whichever adapter is included first.
+    others = set(re.split(r'[,\s]+', cfg.get('experiment', '')))
+    if drive and 'operator_follow' in others and on('operator_follow_drive', 'true'):
+        raise RuntimeError('jo_operator and operator_follow both drive /cmd_vel: two motion owners. Launch one, or '
+                           'set jo_operator_drive:=false / operator_follow_drive:=false on the other.')
     a = {k: cfg.get(PREFIX + k, v) for k, v in JO.items()}
     params_file = cfg.get(PREFIX + 'params') or os.path.join(
         get_package_share_directory('jo_operator'), 'config', 'operator.yaml')
@@ -75,7 +78,7 @@ def _node(context, *args, **kwargs):
                                    'missions cannot be loaded (no /odometry/gps, /fromLL or GPS Nav2)'))
     actions.append(LogInfo(msg='[jo_operator] ' + (
         'DRIVE: goals to the core Nav2, /speed_limit, /cmd_vel' if drive else
-        'DRY RUN: goals, /cmd_vel and /speed_limit under /jo_operator/ (jo_operator_drive:=true to drive)')
+        'DRY RUN (jo_operator_drive:=false): goals, /cmd_vel and /speed_limit under /jo_operator/')
         + f', http://{a["host"]}:{a["port"]}'))
     actions.append(Node(
         package='jo_operator',

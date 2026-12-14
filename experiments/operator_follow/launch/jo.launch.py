@@ -1,12 +1,14 @@
 # Jo adapter for operator_follow (mlisi1/operator_follow): includes operator_tracker's live.launch.py with Jo's topics.
-# DRY RUN by default: its only velocity output is /follow/cmd_vel_gated (TwistStamped), which nothing on Jo listens to.
-# operator_follow_drive:=true (the maintainer's decision, 2026-12-14; AGENTS.md rule 10) sends the gated command to the
-# base instead: cmd_vel_out:=/cmd_vel as geometry_msgs/Twist. The gate (operator_follow 02e362f) then publishes zero at
-# 20 Hz whenever it isn't FOLLOWING, so it must be the only /cmd_vel publisher: the launch refuses core Nav2
-# (navigation:=true / navigation_gps:=true) and jo_operator_drive:=true; don't run heading_align, demo_circle or teleop
-# with it. Not covered: a crash of the gate node (the Bunker driver has no command timeout): SWB down to RC is the kill.
+# DRIVES by default (maintainer, 2026-12-14; AGENTS.md rule 10): the gated command goes to the base,
+# cmd_vel_out:=/cmd_vel as geometry_msgs/Twist. operator_follow_drive:=false is a dry run (/follow/cmd_vel_gated,
+# TwistStamped, nothing listens). The gate (operator_follow 02e362f) publishes zero at 20 Hz whenever it isn't
+# FOLLOWING, so it must be the only /cmd_vel publisher: the launch refuses core Nav2 (navigation:=true /
+# navigation_gps:=true) and a driving jo_operator in experiment:=; don't run heading_align, demo_circle or teleop
+# with it. The base's safe mode still forwards /cmd_vel only after the RC is confirmed (SWB flick, or the SWD flip).
+# Not covered: a crash of the gate node (the Bunker driver has no command timeout): SWB down to RC is the kill.
 # Needs operator_follow with live.launch.py's color_format argument (raw colour input, 2026-12-11).
 import os
+import re
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -54,7 +56,7 @@ PREFIX = 'operator_follow_'
 
 def _include(context, *args, **kwargs):
     cfg = context.launch_configurations
-    on = lambda k: cfg.get(k, 'false').lower() in ('true', '1')
+    on = lambda k, default='false': cfg.get(k, default).lower() in ('true', '1')
     a = dict(JO)
     # The Nav2 controller needs odometry with velocity: the local EKF publishes /odometry/local in GPS mode and
     # /odometry/filtered in local mode (full_navigation).
@@ -64,15 +66,20 @@ def _include(context, *args, **kwargs):
     for k in OVERRIDABLE:
         if PREFIX + k in cfg:
             a[k] = cfg[PREFIX + k]
-    drive = on(PREFIX + 'drive')
+    drive = on(PREFIX + 'drive', 'true')
     actions = []
     if drive:
-        clash = [k for k in ('navigation', 'navigation_gps', 'jo_operator_drive') if on(k)]
+        clash = [k + ':=true' for k in ('navigation', 'navigation_gps') if on(k)]
+        others = set(re.split(r'[,\s]+', cfg.get('experiment', '')))
+        if 'jo_operator' in others and on('jo_operator_drive', 'true'):
+            clash.append('experiment jo_operator (driving)')
         if clash:
-            raise RuntimeError(f"operator_follow_drive:=true with {', '.join(k + ':=true' for k in clash)}: two "
-                               "publishers on /cmd_vel. Drive with core Nav2 and jo_operator's drive mode off.")
+            raise RuntimeError(f"operator_follow drives /cmd_vel, and so does {', '.join(clash)}: two motion owners. "
+                               "Drop the other one, or operator_follow_drive:=false for a dry run.")
         actions.append(LogInfo(msg='[operator_follow] DRIVE: the gated command goes to the base on /cmd_vel (Twist). '
                                    'Keep the RC in hand: SWB down to RC stops it.'))
+    else:
+        actions.append(LogInfo(msg='[operator_follow] DRY RUN (operator_follow_drive:=false): /follow/cmd_vel_gated'))
     a.update(DRIVE_OUT if drive else DRY_RUN_OUT)
     live = os.path.join(get_package_share_directory('operator_tracker'), 'launch', 'live.launch.py')
     return actions + [IncludeLaunchDescription(PythonLaunchDescriptionSource(live), launch_arguments=a.items())]

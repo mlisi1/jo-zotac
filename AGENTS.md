@@ -46,17 +46,20 @@ Handbook: `docs/stack/experiments.md` (read it first). Working example: `experim
    of `$JO_EXPERIMENTS`.
 9. **DendROS group:** `dendros.label` a short unique badge, `dendros.color` a `#RRGGBB` not used by the core stack
    or another experiment (no yellow/orange/gold, no plain red).
-10. **The core stack owns the robot's motion and its TF tree.** By default an experiment is a dry run:
-    - it publishes its velocity commands on its own topic (e.g. `/<name>/cmd_vel`), never on `/cmd_vel` or
-      another topic the base or core Nav2 listens to;
-    - it never publishes `odom → base_link` or `map → odom`: a SLAM or odometry runs in shadow mode (its own
+10. **Motion and TF.**
+    - **An experiment meant to drive the robot drives by default** (maintainer, 2026-12-14): its velocity
+      command goes to `/cmd_vel` (Twist) or its goals to the core Nav2, with no extra switch to turn on. The
+      adapter offers `<name>_drive:=false` for a dry run (output on its own topic, e.g. `/<name>/cmd_vel`).
+      One motion owner: the adapter refuses to launch (RuntimeError naming the clash and the fix) when another
+      `/cmd_vel` publisher is launched with it (core `navigation:=true` / `navigation_gps:=true` unless it is a
+      client of that Nav2, or another experiment in `experiment:=` that drives). The manifest's `description`
+      says what it drives and what it refuses.
+    - An experiment that only evaluates or proposes commands (e.g. a guard compared against the operator)
+      publishes on its own topic, never on `/cmd_vel`.
+    - It never publishes `odom → base_link` or `map → odom`: a SLAM or odometry runs in shadow mode (its own
       frame names, TF publishing off) and is compared through its output topics. List every TF frame it does
-      publish (in the manifest's `description`).
-
-    When an experiment has to drive the robot or own a core transform, that is the maintainer's decision. Then
-    the adapter gets a launch argument, off by default (e.g. `drive:=false`), that remaps its output onto the
-    core topic, and the core publisher of that topic or transform is not launched at the same time (no
-    `navigation:=true` alongside an experiment that drives). The manifest's `description` says so.
+      publish (in the manifest's `description`). Owning a core transform is the maintainer's decision: an
+      adapter launch argument, off by default, and the core publisher not launched alongside.
 11. **No name clashes with the core stack.** An experiment that runs next to the core stack puts its nodes and
     topics under its own namespace (`operator_follow` uses `/follow`): never a second `/local_costmap`,
     `planner_server`, `controller_server`, `bt_navigator` or lifecycle manager in the root namespace. One that

@@ -1,8 +1,8 @@
 # jo_operator (gdl-res/jo_remote_control_app): the operator web app (PWA, Italian UI, port 8080) for road missions
 # as the tail signalling vehicle of a mowing worksite. One rclpy + FastAPI process; all logic and safety on the robot.
-# DRY RUN by default: its Nav2 action clients, /cmd_vel and /speed_limit are remapped under /jo_operator/, where
-# nothing listens, and the app refuses to arm. jo_operator_drive:=true (the maintainer's decision, rule 10) wires them
-# to the core GPS Nav2 (it is a client of it, like send_gps_waypoints: core Nav2 stays launched).
+# Drives by default (rule 10): goals to the core GPS Nav2 (it is a client of it, like send_gps_waypoints: core Nav2
+# stays launched), /cmd_vel and /speed_limit. jo_operator_drive:=false is a dry run: they are remapped under
+# /jo_operator/, where nothing listens, and the app refuses to arm.
 # Needs GPS mode (localization_gps:=true navigation_gps:=true) and heading_align before a mission can be loaded.
 # Repo private: on the robot, clone it by hand into experiments/jo_operator/src (git checkout <ref>).
 name: jo_operator
@@ -18,12 +18,12 @@ description: >-
   corridor +-1.5 m, 0.5 m/s; float/single -> +-3.0 m, 0.4 m/s, chosen automatically),
   and the raw back colour (best effort,
   subscribed only while a browser shows the camera, JPEG encoded in the app at 2 Hz).
-  Dry run (default): goals on /jo_operator/navigate_to_pose and
-  /jo_operator/navigate_through_poses (no server), velocity on /jo_operator/cmd_vel, speed
-  cap on /jo_operator/speed_limit; nothing moves and arming is refused.
-  jo_operator_drive:=true: goals to the core Nav2, /speed_limit (absolute m/s, 0.3 entering
+  Default: goals to the core Nav2, /speed_limit (absolute m/s, 0.3 entering
   or leaving, 0.5 working) and a zero /cmd_vel for 1 s after STOP (STOP cancels the goal);
-  those core topics are recorded by the core profiles. No TF published. Listens on every
+  those core topics are recorded by the core profiles. Refused next to a driving
+  operator_follow. jo_operator_drive:=false is a dry run: goals on /jo_operator/navigate_to_pose
+  and /jo_operator/navigate_through_poses (no server), velocity on /jo_operator/cmd_vel, speed
+  cap on /jo_operator/speed_limit; nothing moves and arming is refused. No TF published. Listens on every
   interface: anyone on the robot's network can open it (jo_operator_host:= to bind one).
   Log: /home/ros/bags/jo_operator_logs/jo_operator.log (events, SAFE_STOP reasons, server and
   browser errors; WARNING+ also on /rosout). After a crash, the respawned app cancels the Nav2
