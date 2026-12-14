@@ -14,3 +14,36 @@ topics:
     reason: Nav2 lifecycle heartbeat (no content); the */transition_event topics are recorded
   - topic: /events/write_split
     reason: the recorder's own bag-split event (published by rosbag2 while recording)
+  # --- calibrated on the robot's first audit (2026-12-11, full stack: cameras + localization) ---
+  - topic: /*_camera/camera/aligned_depth_to_infra1/*
+    reason: depth aligned to the left IR image; depth/image_rect_raw and aligned_depth_to_color are recorded
+  - topic: /*_camera/camera/depth/color/points
+    reason: coloured point cloud (heavy); rebuilt from the recorded depth, colour and camera_info
+  - topic: /*_camera/camera/depth/image_rect_raw/compressed
+    reason: 8-bit lossy compression of 16-bit depth (useless); raw and compressedDepth (RVL) are recorded
+  - topic: /glim_ros/points*
+    reason: deskewed scans (heavy); reproduced by replaying /velodyne_points + /imu/data
+  - topic: /glim_ros/aligned_points*
+    reason: scans in the map frame (heavy); reproduced by replay
+  - topic: /glim_ros/map
+    reason: GLIM map cloud (heavy); saved by save_map / the GLIM dump
+  - topic: /glim_ros/pose*
+    reason: same trajectory as the recorded /glim_ros/odom(_corrected), as poses
+  - topic: /glim_ros/lidar_pose*
+    reason: same trajectory in the LiDAR frame
+  - topic: /glim_ros/lidar_odom*
+    reason: same trajectory in the LiDAR frame
+  - topic: /glim_ros/odom_scanend*
+    reason: same trajectory stamped at scan end
+  - topic: /glim_ros/imu_bias
+    reason: /glim_ros/imu_bias_with_cov is recorded
+  - topic: /visodom/odom_info
+    reason: RTAB-Map odometry debug (features, heavy); /visodom/odom_info_lite is recorded
+  - topic: /visodom/odom_last_frame
+    reason: RTAB-Map odometry debug cloud
+  - topic: /visodom/odom_local_*
+    reason: RTAB-Map odometry local map clouds (debug, heavy)
+  - topic: /visodom/odom_rgbd_image
+    reason: RTAB-Map odometry input copy; the camera streams are recorded
+  - topic: /visodom/odom_sensor_data/*
+    reason: RTAB-Map odometry sensor data copies (heavy); the camera streams are recorded
