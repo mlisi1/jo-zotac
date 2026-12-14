@@ -28,6 +28,12 @@ JO = {
     'front_depth': '/front_camera/camera/aligned_depth_to_color/image_raw',
     'back_depth': '/back_camera/camera/aligned_depth_to_color/image_raw',
     'zone_x_min': '1.5', 'zone_x_max': '3.0', 'zone_y_min': '-1.0', 'zone_y_max': '1.0',
+    # RC lock (operator_follow a9bc48e): SWD down calls /operator_tracker/lock, up calls release. Off by default
+    # (operator_follow_rc_lock:=true). The flip also confirms the RC to the base's safe mode, i.e. it enables /cmd_vel.
+    'rc_lock': 'false',
+    'rc_switch': 'swd',
+    'rc_topic': '/bunker_rc_state',
+    'rc_status_topic': '/bunker_status',
 }
 # Every live.launch.py argument is passed explicitly (JO above, plus wheel_odom_topic and use_sim_time below), so no
 # generic bringup argument (mode:=, profile:=, speed_max:=, odom_topic:=, ...) reaches live.launch.py.
